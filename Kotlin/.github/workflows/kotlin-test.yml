@@ -1,0 +1,33 @@
+name: Kotlin testleri
+
+on:
+  push:
+    paths:
+      - "kotlin/**"
+      - ".github/workflows/kotlin-test.yml"
+  pull_request:
+    paths:
+      - "kotlin/**"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: kotlin
+      - name: gradlew çalıştırılabilir olsun
+        run: chmod +x kotlin/gradlew
+      - name: Testleri çalıştır
+        working-directory: kotlin
+        run: ./gradlew test --no-daemon
+      - name: Demoları çalıştır (duman testi)
+        working-directory: kotlin
+        run: |
+          ./gradlew run --args="--demo" --no-daemon
+          ./gradlew run --args="--ai-demo" --no-daemon

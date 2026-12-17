@@ -1,0 +1,17 @@
+# Gradle / Kotlin
+.gradle/
+build/
+build-kotlinc/
+.kotlin/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+local.properties
+
+# Gizli bilgiler: API anahtarını ASLA depoya koyma
+.env
+*.key
