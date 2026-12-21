@@ -1,11 +1,8 @@
 # Uçak Bileti Rezervasyon Sistemi · Kotlin sürümü
 
-> **Tasarım Kalıpları** dersi dönem projesi · bireysel proje · Python sürümünün Kotlin'e taşınması
-> GitHub: [N-sima77](https://github.com/N-sima77) · Depo: [Ucak_Bilet_Rezervasyon](https://github.com/N-sima77/Ucak_Bilet_Rezervasyon) (bu proje `kotlin/` klasöründedir)
-
 Bilet sınıfı, ekstralar ve indirimlerle fiyatlanan, rezervasyonun yaşam döngüsünü yöneten ve serbest metinden
 rezervasyon isteği çıkaran bir **yapay zekâ asistanı** içeren uçak bileti rezervasyon sistemidir. Proje önce
-Python'da yazıldı; bu depo aynı tasarımın **Kotlin karşılığıdır**. İki sürümün demo çıktıları satır satır aynıdır.
+Python'da yazıldı; bu repo aynı tasarımın **Kotlin karşılığıdır**. İki sürümün demo çıktıları aynıdır.
 
 **Durum:** alan katmanı, servisler, yapay zekâ asistanı ve konsol arayüzü hazır. Android arayüzü ve hava durumu
 entegrasyonu planlanmıştır ([Yol haritası](#yol-haritası)).
