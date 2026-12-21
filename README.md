@@ -2,6 +2,14 @@
 
 Bilet sınıfı, ekstralar ve indirimlerle fiyatlanan, rezervasyonun yaşam döngüsünü yöneten ve serbest metinden rezervasyon isteği çıkaran bir **yapay zekâ asistanı** içeren konsol tabanlı bir uçak bileti rezervasyon sistemidir. Projenin asıl amacı, derste işlenen tasarım kalıplarını gerçekçi bir problem üzerinde **açıkça** göstermektir.
 
+> **📌 Güncel Sürüm Notu:** Bu projenin güncel sürümü **Kotlin** diline taşınmış olup ./kotlin klasörü altında geliştirilmektedir. İlerleyen aşamada mevcut Android hava durumu uygulamasıyla birleştirilmesi planlanmaktadır.
+>
+> **✅ 1. Genişletme Tamamlandı:**
+> * **Singleton (`PnrUretici`):** Klasik GoF biçiminde (`private constructor`, `ornegiAl()`, çift kontrollü kilitleme) merkezi ve iş parçacığı güvenli PNR üretimi eklendi.
+> * **Command (`Komut`, `IslemYoneticisi`, `OdemeKomutu`, `CheckInKomutu`, `IptalKomutu`):** Ödeme, check-in ve iptal işlemleri komut nesnesine dönüştürülerek işlem geçmişi ve geri alma desteği eklendi.
+> * **Test Durumu:** Kotlin sürümünde toplam **101/101 birim test** başarıyla geçmektedir (`kotlin/README.md`).
+
+---
 ## Problem
 
 Bir havayolu rezervasyon sisteminde fiyat ve kurallar tek bir değere indirgenemez:
