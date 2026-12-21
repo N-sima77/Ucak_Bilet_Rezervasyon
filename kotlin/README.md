@@ -16,7 +16,7 @@ entegrasyonu planlanmıştır ([Yol haritası](#yol-haritası)).
 |-------|--------|
 | [docs/TASARIM_KALIPLARI.md](docs/TASARIM_KALIPLARI.md) | Her kalıp için sorun, çözüm, roller, **UML diyagramları**, koddan alıntı ve test eşlemesi |
 | [docs/KURULUM.md](docs/KURULUM.md) | Kurulum, çalıştırma modları, yapay zekâ anahtarı, sık sorunlar |
-| [docs/TEST.md](docs/TEST.md) | 80 testin açıklaması, test yöntemleri, kalıp–test eşlemesi |
+| [docs/TEST.md](docs/TEST.md) | 101 testin açıklaması, test yöntemleri, kalıp–test eşlemesi |
 
 ## Çalıştırma
 
@@ -57,10 +57,12 @@ ve sınıfların yanındaki yorumlarda yazılıdır.
 | 7 | **Chain of Responsibility** | Davranışsal | Güvenilmez model çıktısını kural kural doğrulama | [`Dogrulama.kt`](src/main/kotlin/ucak/ai/Dogrulama.kt) |
 | – | Strategy → **fonksiyon tipi** *(dile gömülü, 1/2)* | – | İndirim kuralları | [`Indirimler.kt`](src/main/kotlin/ucak/domain/Indirimler.kt) |
 | – | Visitor → **sealed class + when** *(dile gömülü, 2/2)* | – | Bilet türüne göre e-bilet metni | [`EBilet.kt`](src/main/kotlin/ucak/domain/EBilet.kt) |
+| 8 | **Singleton** (klasik) | Yaratımsal | PNR numaralarının uygulama genelinde benzersizliği | [`PnrUretici.kt`](src/main/kotlin/ucak/domain/PnrUretici.kt) |
+| 9 | **Command** | Davranışsal | İşlemlerin kaydı ve son işlemi geri alma | [`Komutlar.kt`](src/main/kotlin/ucak/domain/Komutlar.kt) |
 
 Üç GoF grubunun hepsinden kalıp vardır. Dile gömülü karşılıklar **en fazla iki** kalıp için kullanılmıştır.
 
-### Kotlin'de bilerek kaçınılan kısayollar
+### Kotlin'de kaçınılan kısayollar
 
 Kotlin birçok kalıbı tek satırda yazdıran özellikler sunar; bunlar kalıbı gizler ve "dile gömülü" sayılır. Bu yüzden:
 
@@ -68,7 +70,7 @@ Kotlin birçok kalıbı tek satırda yazdıran özellikler sunar; bunlar kalıb�
 |---------|-------------------|
 | `by` (sınıf delegasyonu) | Decorator'ın dile gömülü karşılığıdır; devretme her metotta **açıkça** yazıldı |
 | `StateFlow`, `LiveData`, `Delegates.observable` | Çerçeve/dil yapısıdır, kalıp sayısına girmez; Observer elle yazıldı |
-| `object` (Singleton) | Durumlar bilerek `object` değil sınıftır; Singleton iddiası yoktur |
+| `object` ve `by lazy` (Singleton) | Singleton artık bir kalıp olarak kullanılıyor (`PnrUretici`) ve bilerek klasik biçimde (özel kurucu + çift kontrollü kilitleme) yazıldı; `object` kullanılsaydı dile gömülü karşılık sayısı üçe çıkardı |
 | `enum` içine davranış gömmek | State yerine geçerdi; durumlar ayrı sınıflardır |
 
 ### Kotlin'in kalıpları öne çıkardığı yerler
@@ -121,7 +123,7 @@ flowchart TD
 
 ## Testler
 
-`kotlin.test` + JUnit 5 ile **80 test**: kalıpların davranışı, **kalıp yapı testleri** (arayüzler soyut mu, decorator sarıyor mu,
+`kotlin.test` + JUnit 5 ile **101 test**: kalıpların davranışı, **kalıp yapı testleri** (arayüzler soyut mu, decorator sarıyor mu,
 zincir sırası...), asistan güvenliği, JSON okuyucu, gerçek HTTP katmanı ve konsol menüsü. Çalıştırma: `./gradlew test`.
 
 ## Proje yapısı
@@ -136,6 +138,8 @@ src/main/kotlin/ucak/
 │   ├── Olaylar.kt                # Observer
 │   ├── Indirimler.kt             # Strategy → fonksiyon tipi
 │   ├── EBilet.kt                 # Visitor → sealed + when
+│   ├── PnrUretici.kt             # Singleton (klasik)
+│   ├── Komutlar.kt               # Command: Komut, ConcreteCommand'lar, IslemYoneticisi
 │   └── Rezervasyon.kt, Rota.kt, Yazici.kt
 ├── repository/Depolar.kt         # bellek içi depolar
 ├── services/RezervasyonServisi.kt
@@ -146,7 +150,7 @@ src/main/kotlin/ucak/
     ├── Dekoratorlar.kt           # Decorator: tekrar deneme, önbellek, log
     ├── Dogrulama.kt              # Chain of Responsibility
     ├── Asistan.kt, Yapilandirma.kt, Demo.kt, Json.kt
-src/test/kotlin/ucak/             # 80 test
+src/test/kotlin/ucak/             # 101 test
 ```
 
 ## Bilinen sınırlar
@@ -154,9 +158,3 @@ src/test/kotlin/ucak/             # 80 test
 Veriler bellekte tutulur (kalıcılık yoktur). `INDIRIMLER` değiştirilebilir bir üst düzey haritadır (yeni indirim eklemek için);
 dekoratör nesne kimliğini gizler, bu yüzden `temelBilet()` eklenmiştir.
 
-## Yol haritası
-
-- [ ] Open-Meteo hava durumu servisi (Adapter) ve rötar riski hesabı (Strategy)
-- [ ] Android arayüzü: koltuk seçimi, uçuş simülasyonu, hava durumuna göre arka plan (State, Observer)
-- [ ] Asistana araç kullanımı (hava sorgulama, alternatif sefer): Command kalıbı
-- [ ] Android'e geçişte `domain` ve `ai` paketlerinin ayrı bir Gradle modülüne taşınması

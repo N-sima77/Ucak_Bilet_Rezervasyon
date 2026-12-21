@@ -17,8 +17,10 @@ Diyagramlar [Mermaid](https://mermaid.js.org/) ile yazılmıştır ve GitHub'da 
 | 7 | [Chain of Responsibility](#7-chain-of-responsibility) | Davranışsal | Güvenilmez model çıktısını kural kural doğrulama | [`Dogrulama.kt`](../src/main/kotlin/ucak/ai/Dogrulama.kt) |
 | – | [Strategy → fonksiyon tipi](#8-strategy--fonksiyon-tipi-dile-gömülü-12) *(dile gömülü, 1/2)* | – | İndirim kuralları | [`Indirimler.kt`](../src/main/kotlin/ucak/domain/Indirimler.kt) |
 | – | [Visitor → sealed + when](#9-visitor--sealed-class--when-dile-gömülü-22) *(dile gömülü, 2/2)* | – | Bilet türüne göre e-bilet metni | [`EBilet.kt`](../src/main/kotlin/ucak/domain/EBilet.kt) |
+| 10 | [Singleton](#10-singleton) | Yaratımsal | PNR numaralarının uygulama genelinde benzersizliği | [`PnrUretici.kt`](../src/main/kotlin/ucak/domain/PnrUretici.kt) |
+| 11 | [Command](#11-command) | Davranışsal | İşlemlerin kaydı ve son işlemi geri alma | [`Komutlar.kt`](../src/main/kotlin/ucak/domain/Komutlar.kt) |
 
-Üç GoF grubunun (yaratımsal, yapısal, davranışsal) hepsinden kalıp vardır. Dile gömülü karşılıklar **en fazla iki** kalıp için kullanılmıştır.
+Üç GoF grubunun (yaratımsal, yapısal, davranışsal) hepsinden kalıp vardır: toplam **8 farklı GoF kalıbı** (Decorator iki yerde kullanılmıştır). Dile gömülü karşılıklar **en fazla iki** kalıp için kullanılmıştır; Singleton bu yüzden klasik biçimde yazılmıştır.
 
 **Kalıp sayısına dahil edilmeyenler:** Kotlin'in ve çerçevelerin hazır sunduğu yapılar (`StateFlow`, `LiveData`, `Delegates.observable`, `ViewModel`, `by` ile sınıf delegasyonu, `object`) bilerek kullanılmamıştır; sayılan kalıplar elle yazılmıştır.
 
@@ -37,6 +39,8 @@ Diyagramlar [Mermaid](https://mermaid.js.org/) ile yazılmıştır ve GitHub'da 
 | Chain of Responsibility | Handler: `Dogrulayici` · ConcreteHandler: `SemaDogrulayici`, `SeferDogrulayici`, `SecenekDogrulayici` |
 | Strategy (fonksiyon tipi) | Strategy: `IndirimStratejisi` · ConcreteStrategy: `INDIRIMLER` içindeki lambda'lar · Context: `Rezervasyon.odenecekTutar()` |
 | Visitor (when) | Element: `TemelBilet` alt sınıfları · "Visitor": `eBiletMetni` içindeki `when` |
+| Singleton | Singleton: `PnrUretici` (özel kurucu, `ornegiAl()` erişim noktası) · İstemci: `Rezervasyon` |
+| Command | Command: `Komut` · ConcreteCommand: `OdemeKomutu`, `CheckInKomutu`, `IptalKomutu` · Receiver: `Rezervasyon` · Invoker: `IslemYoneticisi` · Client: `RezervasyonServisi` |
 
 ## 1. Factory Method
 
@@ -477,6 +481,177 @@ fun eBiletMetni(bilet: Bilet): String {
 
 **Test:** `DileGomuluKarsiliklarTest`, `EBiletVeServisTest`
 
+## 10. Singleton
+
+- **Sorun:** PNR numaraları uygulama genelinde **benzersiz** olmalıdır.
+- **Kalıp olmasaydı:** Birden çok üretici nesnesi olsaydı her biri `PNR0001`'den başlar ve çakışan numaralar çıkardı; benzersizlik, her yerin aynı üreticiyi kullanmasına güvenmeye bağlı kalırdı.
+- **Çözüm:** `PnrUretici` tek bir örneğe sahiptir: özel kurucu dışarıdan örnek yaratmayı engeller, `ornegiAl()` tek erişim noktasıdır ve örnek **çift kontrollü kilitleme** ile (çok iş parçacıklı kullanımda da tek kalacak şekilde) ilk çağrıda yaratılır. Sayaç `AtomicInteger` ile korunur.
+- **Neden Kotlin'in `object` kısayolu değil?** `object` ve `by lazy` Singleton'ın **dile gömülü** karşılığıdır. Dile gömülü karşılıklar en fazla iki kalıp için kullanılabildiğinden (Strategy ve Visitor) Singleton **klasik biçimde elle** yazılmıştır. `companion object` yalnızca Kotlin'de `static` üyenin karşılığıdır; örneğin yaratılması ve tekliği açıkça yazılı mantıkla yönetilir.
+- **Bilinen bedel:** Singleton küresel durumdur; testlerde sıfırlanamaz. Bu yüzden testler belirli bir PNR değerini değil, **benzersizliği** sınar.
+
+```mermaid
+classDiagram
+    class PnrUretici {
+        -PnrUretici ornek$
+        -AtomicInteger sayac
+        -PnrUretici()
+        +ornegiAl() PnrUretici$
+        +yeniPnr() String
+    }
+    class Rezervasyon
+    Rezervasyon ..> PnrUretici : PNR alir
+```
+
+```kotlin
+class PnrUretici private constructor() {
+    private val sayac = AtomicInteger(0)
+
+    /** Her çağrıda yeni ve benzersiz bir PNR döndürür (çok iş parçacıklı kullanıma uygundur). */
+    fun yeniPnr(): String = "PNR" + sayac.incrementAndGet().toString().padStart(4, '0')
+
+    companion object {
+        @Volatile
+        private var ornek: PnrUretici? = null
+
+        /** Tek örneğe erişim noktası: örnek ilk çağrıda yaratılır, sonra hep aynısı döner. */
+        fun ornegiAl(): PnrUretici =
+            ornek ?: synchronized(this) {
+                ornek ?: PnrUretici().also { ornek = it }
+            }
+    }
+}
+
+init {
+    require(indirimKodu in INDIRIMLER) { "Bilinmeyen indirim: $indirimKodu. Geçerli indirimler: ${INDIRIMLER.keys.joinToString(", ")}" }
+    pnr = PnrUretici.ornegiAl().yeniPnr()                   // Singleton: benzersiz PNR
+}
+```
+
+**Test:** `SingletonTest` (aynı örnek, özel kurucu, çok iş parçacıklı benzersizlik)
+
+## 11. Command
+
+- **Sorun:** Ödeme, check-in ve iptal gibi işlemlerin **kaydı tutulmalı** ve yanlışlıkla yapılan son işlem **geri alınabilmelidir**.
+- **Kalıp olmasaydı:** Servis `rezervasyon.ode()` gibi doğrudan çağrılar yapardı; geri alma için işlem öncesi durumu tutan, her işlem türüne özel dağınık kod yazılırdı; yeni bir işlem eklemek servisi değiştirirdi.
+- **Çözüm:** Her işlem bir **komut nesnesidir** (`calistir`, `geriAl`). `RezervasyonServisi` komutları oluşturur (Client), `IslemYoneticisi` onları çalıştırıp geçmişe yazar (Invoker) ve son işlemi geri alır. Yönetici hangi somut komutun çalıştığını bilmez, yalnızca `Komut` arayüzünü tanır. Geçersiz bir işlem (ör. ödemeden check-in) istisna fırlattığı için geçmişe **yazılmaz**.
+- **Observer ile birlikte çalışır:** Geri alma da durum değişikliğidir, bu yüzden e-posta/SMS/log gözlemcileri bilgilendirilir.
+- **Sınır:** Yalnızca `IslemYoneticisi` üzerinden yapılan işlemler geri alınır.
+
+```mermaid
+classDiagram
+    class Komut {
+        <<interface>>
+        +String aciklama
+        +calistir()
+        +geriAl()
+    }
+    class RezervasyonKomutu {
+        <<abstract>>
+        #uygula()
+    }
+    class OdemeKomutu
+    class CheckInKomutu
+    class IptalKomutu
+    class IslemYoneticisi {
+        +calistir(komut)
+        +sonIslemiGeriAl() Komut
+        +gecmis() List
+    }
+    class Rezervasyon
+    class RezervasyonServisi
+    Komut <|.. RezervasyonKomutu
+    RezervasyonKomutu <|-- OdemeKomutu
+    RezervasyonKomutu <|-- CheckInKomutu
+    RezervasyonKomutu <|-- IptalKomutu
+    RezervasyonKomutu --> Rezervasyon : alici
+    IslemYoneticisi o-- Komut : kayit
+    RezervasyonServisi ..> IslemYoneticisi : kullanir
+    RezervasyonServisi ..> OdemeKomutu : olusturur
+```
+
+```mermaid
+sequenceDiagram
+    actor Kullanici
+    participant Servis as RezervasyonServisi
+    participant Yonetici as IslemYoneticisi
+    participant Komut as IptalKomutu
+    participant Rez as Rezervasyon
+    Kullanici->>Servis: iptal
+    Servis->>Yonetici: calistir IptalKomutu
+    Yonetici->>Komut: calistir - onceki durum saklanir
+    Komut->>Rez: iptal
+    Kullanici->>Servis: sonIslemiGeriAl
+    Servis->>Yonetici: sonIslemiGeriAl
+    Yonetici->>Komut: geriAl
+    Komut->>Rez: onceki durum ve iade geri yuklenir
+```
+
+```kotlin
+interface Komut {                                       // Command
+    val aciklama: String
+    fun calistir()
+    fun geriAl()
+}
+
+abstract class RezervasyonKomutu(protected val rezervasyon: Rezervasyon) : Komut {
+    private var oncekiDurum: RezervasyonDurumu? = null
+    private var oncekiIade: Double = 0.0
+
+    protected abstract fun uygula()
+
+    final override fun calistir() {
+        oncekiDurum = rezervasyon.durum
+        oncekiIade = rezervasyon.iadeTutari
+        uygula()            // geçersiz işlemde istisna fırlar; yönetici böyle bir komutu geçmişe yazmaz
+    }
+
+    final override fun geriAl() {
+        val onceki = oncekiDurum ?: throw IllegalStateException("Komut henüz çalıştırılmadı")
+        rezervasyon.iadeTutari = oncekiIade
+        rezervasyon.durumDegistir(onceki)               // Observer: geri alma da bildirilir
+    }
+}
+
+class IptalKomutu(rezervasyon: Rezervasyon) : RezervasyonKomutu(rezervasyon) {             // ConcreteCommand
+    override val aciklama: String get() = "İptal (${rezervasyon.pnr})"
+    override fun uygula() = rezervasyon.iptal()
+}
+
+class IslemYoneticisi {
+    private val kayit = ArrayDeque<Komut>()
+
+    fun calistir(komut: Komut) {
+        komut.calistir()
+        kayit.addLast(komut)
+    }
+
+    /** Son işlemi geri alır ve geri alınan komutu döndürür. */
+    fun sonIslemiGeriAl(): Komut {
+        val komut = kayit.removeLastOrNull() ?: throw GeriAlinacakIslemYok("Geri alınacak işlem yok")
+        komut.geriAl()
+        return komut
+    }
+
+    /** Yapılan işlemlerin açıklamaları (eskiden yeniye). */
+    fun gecmis(): List<String> = kayit.map { it.aciklama }
+}
+
+    fun ode(pnr: String) = yonetici.calistir(OdemeKomutu(rezervasyonlar.bul(pnr)))
+    fun checkIn(pnr: String) = yonetici.calistir(CheckInKomutu(rezervasyonlar.bul(pnr)))
+    fun iptal(pnr: String) = yonetici.calistir(IptalKomutu(rezervasyonlar.bul(pnr)))
+
+    /** Son işlemi geri alır; geri alınan işlemin açıklamasını döndürür. */
+    fun sonIslemiGeriAl(): String = yonetici.sonIslemiGeriAl().aciklama
+
+    /** Yapılan işlemlerin açıklamaları (eskiden yeniye). */
+    fun islemGecmisi(): List<String> = yonetici.gecmis()
+
+    fun eBilet(pnr: String): String = eBiletMetni(rezervasyonlar.bul(pnr).bilet)
+}
+```
+
+**Test:** `KomutTest`, `KomutYapisiTest`, `GeriAlmaKonsolTest`
+
 ## Kalıplar birlikte nasıl çalışır?
 
 Bir rezervasyon oluşturup ödeme yapıldığında kalıplar şu sırayla devreye girer:
@@ -531,7 +706,7 @@ Her kalıp **gerçek bir sorunu çözmeli** ve kaldırıldığında tasarımı d
 | Kalıp | Projedeki doğal yeri | Çözeceği gerçek sorun | Ekleneceği yer |
 |-------|----------------------|------------------------|----------------|
 | Abstract Factory | Hava durumuna göre arayüz teması ailesi (arka plan, ikon seti, renk paleti, metin tonu) | Hava türüne göre parçalar birbiriyle tutarsız karışmasın | `domain/tema/` |
-| Command | Asistanın araçları (hava sorgula, alternatif sefer bul); koltuk seçimini geri alma | Araç eklemek asistanı değiştirmesin; işlemler geri alınabilsin | `ai/araclar/` |
+| Command (genişletme) | Asistanın araçları (hava sorgula, alternatif sefer bul): rezervasyon komutları zaten yazılıdır, araçlar aynı `Komut` arayüzüne eklenebilir | Araç eklemek asistanı değiştirmesin | `ai/araclar/` |
 | Template Method | Uçuş simülasyonu adımları (başlat, ilerle, olay işle) | Ortak akış sabit, uçuş türüne göre adımlar değişir | `domain/ucus/` |
 | Facade | `UcusSimulasyonu`: State, Observer ve hava servisini tek girişte toplama | Arayüz katmanı birçok alt sistemi bilmek zorunda kalmasın | `domain/ucus/` |
 | Proxy | Hava servisine önbellekli/denetimli erişim | Aynı şehir için tekrar tekrar ağ çağrısı yapılmasın | `data` (Android) |
@@ -545,3 +720,5 @@ Her kalıp **gerçek bir sorunu çözmeli** ve kaldırıldığında tasarımı d
 - Veriler bellekte tutulur (kalıcılık yoktur).
 - Alan katmanı Android'e ait hiçbir şey içermez; bu sayede aynen Android modülüne taşınabilir.
 - Canlı Gemini çağrısı testlerde yoktur; HTTP katmanı yerel bir sunucuya karşı denenir.
+- Singleton küresel durumdur ve testlerde sıfırlanamaz; testler bu yüzden PNR'nin benzersizliğini sınar, belirli bir numarayı varsaymaz.
+- Geri alma yalnızca `IslemYoneticisi` üzerinden yapılan işlemleri kapsar; doğrudan `Rezervasyon` üzerinde yapılan işlemler geçmişe yazılmaz.

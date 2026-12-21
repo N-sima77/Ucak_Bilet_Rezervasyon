@@ -4,7 +4,7 @@
 
 | Bilgi | Değer |
 |-------|-------|
-| Toplam test | **80** |
+| Toplam test | **101** |
 | Çerçeve | `kotlin.test` + JUnit 5 (`build.gradle.kts` içinde `testImplementation(kotlin("test"))`) |
 | Harici sahte nesne kütüphanesi | Yok (sahte nesneler elle yazılmıştır) |
 | Gerçek ağ / API anahtarı | Gerekmez |
@@ -19,7 +19,7 @@
 ```
 
 Android Studio'da: `src/test/kotlin` klasörüne sağ tıklayıp **Run 'Tests in ...'** seçin veya Gradle panelinde `Tasks → verification → test` çalıştırın.
-HTML rapor `build/reports/tests/test/index.html` altında oluşur. Beklenen sonuç: **80 test, hepsi başarılı**.
+HTML rapor `build/reports/tests/test/index.html` altında oluşur. Beklenen sonuç: **101 test, hepsi başarılı**.
 
 ## Test düzeyleri
 
@@ -55,6 +55,10 @@ HTML rapor `build/reports/tests/test/index.html` altında oluşur. Beklenen sonu
 | `UygulamaTest.kt` | `KonsolMenusuTest` | 13 | Konsol (sunum katmanı) | Menü akışı, hata mesajları, Türkçe girdi düzeltme, asistan onayı, girdi bitince çıkış |
 | `UygulamaTest.kt` | `DemolarTest` | 2 | Demolar | `--demo` State hatasını, `--ai-demo` üç güvenilmez çıktının reddini gösterir |
 | `UygulamaTest.kt` | `AsistanYapilandirmasiTest` | 2 | Yapılandırma | Anahtar yoksa demo modu, varsa Gemini adaptörü seçilir |
+| `KomutVeSingletonTest.kt` | `SingletonTest` | 6 | Singleton | Aynı örnek, özel kurucu, PNR biçimi, **çok iş parçacıklı** benzersizlik ve tek örnek |
+| `KomutVeSingletonTest.kt` | `KomutTest` | 8 | Command | Ödeme/check-in/iptal geri alma, iadenin sıfırlanması, ters sıra, geçersiz işlemin kaydedilmemesi, gözlemcilerin bilgilendirilmesi, Invoker'ın yalnızca arayüzü tanıması |
+| `KomutVeSingletonTest.kt` | `KomutYapisiTest` | 4 | Command (yapı) | Komut arayüz, taban soyut, ConcreteCommand'lar somut, servis komut kaydı tutar |
+| `KomutVeSingletonTest.kt` | `GeriAlmaKonsolTest` | 3 | Konsol ve demo | Menüden geri alma, geçmiş yokken açıklayıcı mesaj, `--demo` geri almayı gösterir |
 
 ## Kalıp – test eşlemesi
 
@@ -69,6 +73,8 @@ HTML rapor `build/reports/tests/test/index.html` altında oluşur. Beklenen sonu
 | Chain of Responsibility | `ZincirVeAsistanTest`, `ChainOfResponsibilityYapisiTest` |
 | Strategy (fonksiyon tipi) | `DileGomuluKarsiliklarTest`, `StateObserverStrategyTest` |
 | Visitor (when) | `DileGomuluKarsiliklarTest`, `EBiletVeServisTest` |
+| Singleton | `SingletonTest` |
+| Command | `KomutTest`, `KomutYapisiTest`, `GeriAlmaKonsolTest` |
 
 ## Yöntemler ve test verisi
 
@@ -81,7 +87,7 @@ HTML rapor `build/reports/tests/test/index.html` altında oluşur. Beklenen sonu
 
 ## Testlerin güvenilirliği
 
-Geliştirme sırasında kod **bilerek beş farklı yerden bozulup** testlerin kırıldığı doğrulanmıştır: Decorator'ın sarmalananı toplamaması, Observer'ın bildirim yapmaması, State'te iptal sonrası ödemenin serbest kalması, Factory'de Promosyon kısıtının kalkması, doğrulama zincirinde bir halkanın atlanması. Her seferinde en az bir test başarısız olmuştur.
+Geliştirme sırasında kod **bilerek beş farklı yerden bozulup** testlerin kırıldığı doğrulanmıştır: Decorator'ın sarmalananı toplamaması, Observer'ın bildirim yapmaması, State'te iptal sonrası ödemenin serbest kalması, Factory'de Promosyon kısıtının kalkması, doğrulama zincirinde bir halkanın atlanması. Her seferinde en az bir test başarısız olmuştur. Singleton ve Command eklendiğinde de beş ek bozma denemesi yapılmıştır (Singleton'ın her çağrıda yeni örnek üretmesi, geri almanın iadeyi sıfırlamaması, hatalı komutun geçmişe yazılması, servisin komut yerine doğrudan çağrı yapması, geri almanın gözlemcilere haber vermemesi); her biri en az bir test tarafından yakalanmıştır.
 
 ## Kapsam dışı ve sınırlar
 

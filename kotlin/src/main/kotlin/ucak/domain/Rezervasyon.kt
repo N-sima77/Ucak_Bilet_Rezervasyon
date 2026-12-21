@@ -1,7 +1,5 @@
 package ucak.domain
 
-import java.util.concurrent.atomic.AtomicInteger
-
 /** State'te Context, Observer'da ConcreteSubject, Strategy'de Context rolünü üstlenir. */
 class Rezervasyon(
     val yolcu: String,
@@ -15,7 +13,7 @@ class Rezervasyon(
 
     init {
         require(indirimKodu in INDIRIMLER) { "Bilinmeyen indirim: $indirimKodu. Geçerli indirimler: ${INDIRIMLER.keys.joinToString(", ")}" }
-        pnr = "PNR" + sayac.incrementAndGet().toString().padStart(4, '0')
+        pnr = PnrUretici.ornegiAl().yeniPnr()                   // Singleton: benzersiz PNR
     }
 
     val durumAdi: String get() = durum.ad
@@ -33,7 +31,4 @@ class Rezervasyon(
     fun checkIn() = durum.checkIn(this)
     fun iptal() = durum.iptal(this)
 
-    private companion object {
-        val sayac = AtomicInteger(0)
-    }
 }

@@ -74,7 +74,7 @@ class KonsolMenusuTest {
     @Test fun gecersizMenuSecimiAciklayiciMesajVerir() {
         val cikti = menu(servis, listOf("ai-demo", "99", "", "0"))
         assertEquals(3, Regex("Geçersiz seçim").findAll(cikti).count())
-        assertTrue("0 ile 8 arasında" in cikti)
+        assertTrue("0 ile 9 arasında" in cikti)
     }
 
     @Test fun turkceKarakterVeBuyukHarfDuzeltilir() {

@@ -5,6 +5,7 @@ import ucak.ai.LLMHatasi
 import ucak.ai.OnayGerekli
 import ucak.ai.RezervasyonAsistani
 import ucak.domain.GecersizIslemHatasi
+import ucak.domain.GeriAlinacakIslemYok
 import ucak.domain.Yazici
 import ucak.domain.para
 import ucak.repository.KayitBulunamadi
@@ -16,13 +17,10 @@ private const val MENU = """
 2) Rezervasyon yap        6) E-bilet göster
 3) Ödeme yap              7) Rezervasyonlarım
 4) Check-in               8) Asistanla rezervasyon (doğal dil)
-0) Çıkış
+9) Son işlemi geri al     0) Çıkış
 """
 
-/**
- * Konsol menüsü (sunum katmanı). Girdi ve çıktı dışarıdan verilir; böylece menü testte otomatik sürülebilir.
- * `girdi` null dönerse (girdi akışı bitti) menüden çıkılır.
- */
+
 class Konsol(
     private val servis: RezervasyonServisi,
     private val asistan: RezervasyonAsistani? = null,
@@ -51,14 +49,16 @@ class Konsol(
                         cikti("${it.pnr} ${it.yolcu} | ${it.bilet} | ${it.durumAdi}")
                     }
                     "8" -> if (asistan == null) cikti("Yapay zekâ asistanı şu anda kapalı.") else asistanla(asistan)
-                    else -> cikti("Geçersiz seçim: '$secim'. Lütfen 0 ile 8 arasında bir sayı girin.")
+                    "9" -> cikti("Geri alındı: ${servis.sonIslemiGeriAl()}")
+                    else -> cikti("Geçersiz seçim: '$secim'. Lütfen 0 ile 9 arasında bir sayı girin.")
                 }
             } catch (e: GecersizIslemHatasi) { cikti("HATA: ${e.message}")
             } catch (e: KayitBulunamadi) { cikti("HATA: ${e.message}")
+            } catch (e: GeriAlinacakIslemYok) { cikti("Geri alınacak bir işlem yok.")
             } catch (e: IllegalArgumentException) { cikti("HATA: ${e.message}")
             } catch (e: GecersizModelCiktisi) {
                 cikti("Asistan isteğinizi anlayamadı. Lütfen gideceğiniz şehri (Ankara, Londra, İstanbul), bilet sınıfını " +
-                    "ve varsa ekstra/indirim isteğinizi belirterek tekrar yazın. (Ayrıntı: ${e.message})")
+                        "ve varsa ekstra/indirim isteğinizi belirterek tekrar yazın. (Ayrıntı: ${e.message})")
             } catch (e: LLMHatasi) {
                 cikti("Yapay zekâ servisine şu anda ulaşılamıyor: ${e.message}")
             } catch (e: OnayGerekli) {
@@ -84,7 +84,7 @@ class Konsol(
         cikti("${r.pnr} oluşturuldu: ${r.bilet} | ödenecek: ${para(r.odenecekTutar())} TL")
     }
 
-    /** Kullanıcı girdisini sadeleştirir: küçük harf ve Türkçe karakter düzeltme ("Öğrenci" -> "ogrenci"). */
+
     private fun duzelt(metin: String): String = metin.trim()
         .replace("İ", "i").replace("I", "ı").lowercase(Locale.ROOT)
         .replace('ö', 'o').replace('ğ', 'g').replace('ı', 'i').replace('ş', 's').replace('ç', 'c').replace('ü', 'u')

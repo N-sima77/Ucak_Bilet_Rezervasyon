@@ -46,9 +46,14 @@ fun anaDemo(servis: RezervasyonServisi, cikti: Yazici = STDOUT_YAZICI) {
     } catch (e: Exception) {
         cikti("HATA: ${e.message}")
     }
+
+    cikti("\n== Geri alma (Command): yanlışlıkla yapılan iptal geri alınır ==")
+    cikti("Şu an: ${r2.durumAdi}")
+    cikti("Geri alınan işlem: ${servis.sonIslemiGeriAl()}")
+    cikti("Şu an: ${r2.durumAdi} (iade tutarı: ${r2.iadeTutari})")
 }
 
-/** Türkçe karakterlerin her terminalde doğru görünmesi için çıktıyı UTF-8'e sabitler. */
+
 fun utf8Ayarla() {
     System.setOut(PrintStream(FileOutputStream(FileDescriptor.out), true, "UTF-8"))
     System.setErr(PrintStream(FileOutputStream(FileDescriptor.err), true, "UTF-8"))
@@ -65,7 +70,7 @@ fun main(args: Array<String>) {
             println(
                 if (gercek) "Yapay zekâ asistanı: Google Gemini ile çalışıyor."
                 else "Yapay zekâ asistanı: demo modunda (gerçek bir yapay zekâ servisine bağlı değil, basit kurallarla çalışır). " +
-                    "Gerçek asistan için GEMINI_API_KEY ortam değişkenini tanımlayın.",
+                        "Gerçek asistan için GEMINI_API_KEY ortam değişkenini tanımlayın.",
             )
             val okuyucu = BufferedReader(InputStreamReader(System.`in`, Charsets.UTF_8))
             Konsol(servis, asistanOlustur(servis), girdi = { okuyucu.readLine() }).calistir()

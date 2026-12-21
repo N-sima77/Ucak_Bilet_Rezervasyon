@@ -3,9 +3,13 @@ package ucak.services
 import ucak.domain.Bilet
 import ucak.domain.BiletFabrikasi
 import ucak.domain.BusinessFabrikasi
+import ucak.domain.CheckInKomutu
 import ucak.domain.EkBagaj
 import ucak.domain.EkonomiFabrikasi
 import ucak.domain.Gozlemci
+import ucak.domain.IptalKomutu
+import ucak.domain.IslemYoneticisi
+import ucak.domain.OdemeKomutu
 import ucak.domain.OncelikliBinis
 import ucak.domain.PromosyonFabrikasi
 import ucak.domain.Rezervasyon
@@ -19,6 +23,7 @@ class RezervasyonServisi(
     val rezervasyonlar: RezervasyonDeposu,
     val seferler: SeferDeposu,
     private val gozlemciler: List<Gozlemci> = emptyList(),
+    private val yonetici: IslemYoneticisi = IslemYoneticisi(),     // Command: Invoker
 ) {
     /** Bilet sınıfı adı -> ConcreteCreator (if/else zinciri yok). */
     val fabrikalar: Map<String, BiletFabrikasi> = mapOf(
@@ -54,8 +59,16 @@ class RezervasyonServisi(
         return rez
     }
 
-    fun ode(pnr: String) = rezervasyonlar.bul(pnr).ode()
-    fun checkIn(pnr: String) = rezervasyonlar.bul(pnr).checkIn()
-    fun iptal(pnr: String) = rezervasyonlar.bul(pnr).iptal()
+    // Command: işlemler komut nesnesi olarak çalıştırılır ve geçmişe yazılır (Client rolü)
+    fun ode(pnr: String) = yonetici.calistir(OdemeKomutu(rezervasyonlar.bul(pnr)))
+    fun checkIn(pnr: String) = yonetici.calistir(CheckInKomutu(rezervasyonlar.bul(pnr)))
+    fun iptal(pnr: String) = yonetici.calistir(IptalKomutu(rezervasyonlar.bul(pnr)))
+
+    /** Son işlemi geri alır; geri alınan işlemin açıklamasını döndürür. */
+    fun sonIslemiGeriAl(): String = yonetici.sonIslemiGeriAl().aciklama
+
+    /** Yapılan işlemlerin açıklamaları (eskiden yeniye). */
+    fun islemGecmisi(): List<String> = yonetici.gecmis()
+
     fun eBilet(pnr: String): String = eBiletMetni(rezervasyonlar.bul(pnr).bilet)
 }
