@@ -181,30 +181,3 @@ class ChainOfResponsibilityYapisiTest {
         assertFalse(izleyici.cagrildi)
     }
 }
-
-class DileGomuluKarsiliklarTest {
-    @Test fun indirimStratejileriFonksiyondur() {
-        for ((ad, strateji) in INDIRIMLER) assertTrue((strateji as Any) is Function1<*, *>, ad)
-    }
-
-    @Test fun yeniIndirimRezervasyonSinifiniDegistirmedenEklenir() {
-        INDIRIMLER["yilbasi"] = { f -> f * 0.5 }
-        try {
-            assertEquals(500.0, Rezervasyon("Ali", eskiBilet(), "yilbasi").odenecekTutar())
-        } finally {
-            INDIRIMLER.remove("yilbasi")
-        }
-    }
-
-    @Test fun whenHerBiletTuruIcinCalisir() {
-        val beklenen = mapOf(
-            EkonomiFabrikasi() to "ücrete tabidir",
-            BusinessFabrikasi() to "Lounge",
-            PromosyonFabrikasi() to "iade yapılamaz",
-        )
-        for ((fabrika, parca) in beklenen) {
-            val bilet = EkBagaj(fabrika.biletSat("TK1", Rota.YURTICI, 800.0))      // decorator'lı da çalışır
-            assertTrue(parca in eBiletMetni(bilet), parca)
-        }
-    }
-}

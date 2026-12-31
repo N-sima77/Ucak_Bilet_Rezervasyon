@@ -3,27 +3,32 @@ package ucak.presentation
 import ucak.ai.GecersizModelCiktisi
 import ucak.ai.LLMHatasi
 import ucak.ai.OnayGerekli
-import ucak.ai.RezervasyonAsistani
 import ucak.domain.GecersizIslemHatasi
 import ucak.domain.GeriAlinacakIslemYok
 import ucak.domain.Yazici
 import ucak.domain.para
 import ucak.repository.KayitBulunamadi
-import ucak.services.RezervasyonServisi
+import ucak.services.AsistanKapali
+import ucak.services.UcakBiletiSistemi
 import java.util.Locale
 
 private const val MENU = """
-1) Seferleri listele      5) İptal
-2) Rezervasyon yap        6) E-bilet göster
-3) Ödeme yap              7) Rezervasyonlarım
-4) Check-in               8) Asistanla rezervasyon (doğal dil)
-9) Son işlemi geri al     0) Çıkış
+ 1) Seferleri listele      7) Rezervasyonlarım
+ 2) Rezervasyon yap        8) Asistanla rezervasyon (doğal dil)
+ 3) Ödeme yap              9) Son işlemi geri al
+ 4) Check-in              10) Grup oluştur
+ 5) İptal                 11) Grup işlemi (öde / check-in / iptal)
+ 6) E-bilet göster        12) Grupları listele
+ 0) Çıkış
 """
 
-
+/**
+ * Konsol menüsü (sunum katmanı) ve Facade'in istemcisi: yalnızca UcakBiletiSistemi'ni tanır; servisleri, asistanı,
+ * fabrikaları veya depoları bilmez. Girdi ve çıktı dışarıdan verilir; böylece menü testte otomatik sürülebilir.
+ * `girdi` null dönerse (girdi akışı bitti) menüden çıkılır.
+ */
 class Konsol(
-    private val servis: RezervasyonServisi,
-    private val asistan: RezervasyonAsistani? = null,
+    private val sistem: UcakBiletiSistemi,
     private val girdi: () -> String? = ::readLine,
     private val cikti: Yazici = ::println,
 ) {
@@ -41,16 +46,19 @@ class Konsol(
                     "0" -> break
                     "1" -> seferleriListele()
                     "2" -> rezervasyonYap()
-                    "3" -> servis.ode(sor("PNR: ").uppercase())
-                    "4" -> servis.checkIn(sor("PNR: ").uppercase())
-                    "5" -> servis.iptal(sor("PNR: ").uppercase())
-                    "6" -> cikti(servis.eBilet(sor("PNR: ").uppercase()))
-                    "7" -> servis.rezervasyonlar.listele().forEach {
+                    "3" -> sistem.ode(sor("PNR: ").uppercase())
+                    "4" -> sistem.checkIn(sor("PNR: ").uppercase())
+                    "5" -> sistem.iptal(sor("PNR: ").uppercase())
+                    "6" -> cikti(sistem.eBilet(sor("PNR: ").uppercase()))
+                    "7" -> sistem.rezervasyonlariListele().forEach {
                         cikti("${it.pnr} ${it.yolcu} | ${it.bilet} | ${it.durumAdi}")
                     }
-                    "8" -> if (asistan == null) cikti("Yapay zekâ asistanı şu anda kapalı.") else asistanla(asistan)
-                    "9" -> cikti("Geri alındı: ${servis.sonIslemiGeriAl()}")
-                    else -> cikti("Geçersiz seçim: '$secim'. Lütfen 0 ile 9 arasında bir sayı girin.")
+                    "8" -> if (!sistem.yapayZekaAcik) cikti("Yapay zekâ asistanı şu anda kapalı.") else asistanla()
+                    "9" -> cikti("Geri alındı: ${sistem.sonIslemiGeriAl()}")
+                    "10" -> grupOlustur()
+                    "11" -> grupIslemi()
+                    "12" -> gruplariListele()
+                    else -> cikti("Geçersiz seçim: '$secim'. Lütfen 0 ile 12 arasında bir sayı girin.")
                 }
             } catch (e: GecersizIslemHatasi) { cikti("HATA: ${e.message}")
             } catch (e: KayitBulunamadi) { cikti("HATA: ${e.message}")
@@ -63,12 +71,14 @@ class Konsol(
                 cikti("Yapay zekâ servisine şu anda ulaşılamıyor: ${e.message}")
             } catch (e: OnayGerekli) {
                 cikti("Rezervasyon yapılmadı: onay vermediniz.")
+            } catch (e: AsistanKapali) {
+                cikti("Yapay zekâ asistanı şu anda kapalı.")
             }
         }
     }
 
     private fun seferleriListele() {
-        for (s in servis.seferler.listele()) {
+        for (s in sistem.seferleriListele()) {
             cikti("${s.no}: ${s.kalkis} -> ${s.varis} (${s.rota.etiket}) ${para(s.tabanFiyat).substringBefore('.')} TL")
         }
     }
@@ -80,22 +90,45 @@ class Konsol(
         val ekstra = sor("Ekstralar (bagaj, oncelik, yemek; virgülle ayırın, istemiyorsanız boş bırakın): ")
         val indirim = duzelt(sor("İndirim (yok / ogrenci / sadakat / kampanya): ")).ifEmpty { "yok" }
         val liste = ekstra.split(",").map { duzelt(it) }.filter { it.isNotEmpty() }
-        val r = servis.rezervasyonYap(yolcu, sefer, sinif, liste, indirim)
+        val r = sistem.rezervasyonYap(yolcu, sefer, sinif, liste, indirim)
         cikti("${r.pnr} oluşturuldu: ${r.bilet} | ödenecek: ${para(r.odenecekTutar())} TL")
     }
 
-
+    /** Kullanıcı girdisini sadeleştirir: küçük harf ve Türkçe karakter düzeltme ("Öğrenci" -> "ogrenci"). */
     private fun duzelt(metin: String): String = metin.trim()
         .replace("İ", "i").replace("I", "ı").lowercase(Locale.ROOT)
         .replace('ö', 'o').replace('ğ', 'g').replace('ı', 'i').replace('ş', 's').replace('ç', 'c').replace('ü', 'u')
 
-    private fun asistanla(asistan: RezervasyonAsistani) {
+    private fun asistanla() {
         val yolcu = sor("Yolcu adı: ")
         val metin = sor("Ne istiyorsunuz? (örn: Ankara'ya öğrenci indirimiyle bagajlı ekonomi bilet istiyorum): ")
-        val istek = asistan.istekCikar(metin)
-        cikti("Anladığım: ${asistan.ozet(istek)}")
-        val onay = sor("Onaylıyor musunuz? (e/h): ").trim().lowercase() == "e"
-        val r = asistan.rezervasyonYap(yolcu, istek, onayladi = onay)
+        val r = sistem.asistanlaRezervasyon(yolcu, metin) { ozet ->     // Facade: üç alt sistem çağrısı tek çağrıda
+            cikti("Anladığım: $ozet")
+            sor("Onaylıyor musunuz? (e/h): ").trim().lowercase() == "e"
+        }
         cikti("${r.pnr} oluşturuldu: ${r.bilet} | ödenecek: ${para(r.odenecekTutar())} TL")
+    }
+
+    private fun grupOlustur() {
+        val ad = sor("Grup adı: ").trim()
+        val pnrler = sor("Gruba eklenecek PNR'ler (virgülle ayırın): ").split(",").map { it.trim().uppercase() }.filter { it.isNotEmpty() }
+        val grup = sistem.grupOlustur(ad, pnrler)
+        cikti("Grup oluşturuldu: ${grup.ad} (${grup.yapraklar().size} rezervasyon, toplam ${para(grup.toplamTutar())} TL)")
+    }
+
+    private fun grupIslemi() {
+        val ad = sor("Grup adı: ").trim()
+        when (val islem = duzelt(sor("İşlem (ode / checkin / iptal): "))) {
+            "ode" -> sistem.grupOde(ad)
+            "checkin", "check-in" -> sistem.grupCheckIn(ad)
+            "iptal" -> sistem.grupIptal(ad)
+            else -> throw IllegalArgumentException("Bilinmeyen grup işlemi: $islem. Geçerli işlemler: ode, checkin, iptal")
+        }
+        sistem.grup(ad).ozet().forEach(cikti)
+    }
+
+    private fun gruplariListele() {
+        val gruplar = sistem.gruplariListele()
+        if (gruplar.isEmpty()) cikti("Kayıtlı grup yok.") else gruplar.forEach { g -> g.ozet().forEach(cikti) }
     }
 }

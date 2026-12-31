@@ -1,19 +1,38 @@
 package ucak.domain
 
 /*
- * Strategy kalıbının DİLE GÖMÜLÜ karşılığı (1/2).
+ * Strategy kalıbı: indirim hesabı değişen bir algoritmadır; her indirim türü ayrı bir sınıftır.
  *
- * Klasik Strategy'de IndirimStrategy arayüzü + OgrenciIndirimi, SadakatIndirimi... sınıfları gerekirdi.
- * Kotlin'de fonksiyonlar birinci sınıf olduğu için strateji = (tutar) -> tutar şeklinde bir fonksiyon tipidir.
- *   Strategy         -> IndirimStratejisi (fonksiyon tipi)
- *   ConcreteStrategy -> aşağıdaki lambda'lar
- *   Context          -> Rezervasyon.odenecekTutar()
+ * Kalıp rolleri:
+ *   Strategy         -> IndirimStratejisi (arayüz)
+ *   ConcreteStrategy -> IndirimsizStrateji, OgrenciIndirimi, SadakatIndirimi, KampanyaIndirimi
+ *   Context          -> Rezervasyon (stratejiyi koduyla seçer, odenecekTutar() içinde ona devreder,
+ *                       indirimDegistir() ile çalışma zamanında değiştirir)
  */
-typealias IndirimStratejisi = (Double) -> Double
+interface IndirimStratejisi {                           // Strategy
+    fun uygula(tutar: Double): Double
+}
 
+class IndirimsizStrateji : IndirimStratejisi {          // ConcreteStrategy
+    override fun uygula(tutar: Double): Double = tutar
+}
+
+class OgrenciIndirimi : IndirimStratejisi {             // ConcreteStrategy
+    override fun uygula(tutar: Double): Double = tutar * 0.85
+}
+
+class SadakatIndirimi : IndirimStratejisi {             // ConcreteStrategy
+    override fun uygula(tutar: Double): Double = tutar * 0.90
+}
+
+class KampanyaIndirimi : IndirimStratejisi {            // ConcreteStrategy
+    override fun uygula(tutar: Double): Double = maxOf(tutar - 200, 0.0)
+}
+
+/** İndirim kodu -> strateji kaydı. Yeni indirim = yeni bir ConcreteStrategy sınıfı + bu kayda bir satır. */
 val INDIRIMLER: MutableMap<String, IndirimStratejisi> = mutableMapOf(
-    "yok" to { f -> f },
-    "ogrenci" to { f -> f * 0.85 },
-    "sadakat" to { f -> f * 0.90 },
-    "kampanya" to { f -> maxOf(f - 200, 0.0) },
+    "yok" to IndirimsizStrateji(),
+    "ogrenci" to OgrenciIndirimi(),
+    "sadakat" to SadakatIndirimi(),
+    "kampanya" to KampanyaIndirimi(),
 )

@@ -7,6 +7,7 @@ package ucak.domain
  *   Decorator:       Component = Bilet · ConcreteComponent = EkonomiBilet, BusinessBilet, PromosyonBilet
  *   Factory Method:  Product = Bilet · ConcreteProduct = EkonomiBilet, BusinessBilet, PromosyonBilet
  *                    Creator = BiletFabrikasi · ConcreteCreator = EkonomiFabrikasi, BusinessFabrikasi, PromosyonFabrikasi
+ *   Visitor:         Element = Bilet (kabulEt) · ConcreteElement = EkonomiBilet, BusinessBilet, PromosyonBilet (bkz. Ziyaretciler.kt)
  */
 
 /** Component (Decorator) ve Product (Factory Method). */
@@ -16,8 +17,11 @@ interface Bilet {
     fun rota(): Rota
     fun iadeOrani(): Double
 
-    /** Dekoratör zincirinin en içindeki gerçek bileti verir. Dönüş tipi sealed olduğu için `when` tam kontrol edilir. */
+    /** Dekoratör zincirinin en içindeki gerçek bileti verir. */
     fun temelBilet(): TemelBilet
+
+    /** Visitor: ziyaretçiyi kabul eder ve gerçek bilet türüne uygun ziyaretEt metodunu çağırır. */
+    fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T
 }
 
 /** ConcreteComponent'lerin ortak tabanı. `sealed`: bilet türleri kapalı bir kümedir (derleyici `when`'i denetler). */
@@ -45,18 +49,21 @@ class EkonomiBilet(seferNo: String, rota: Rota, tabanFiyat: Double) : TemelBilet
     override val ad = "Ekonomi"
     override val katsayi = 1.0
     override val iade = 0.8
+    override fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T = ziyaretci.ziyaretEt(this)       // ConcreteElement
 }
 
 class BusinessBilet(seferNo: String, rota: Rota, tabanFiyat: Double) : TemelBilet(seferNo, rota, tabanFiyat) {
     override val ad = "Business"
     override val katsayi = 2.5
     override val iade = 1.0
+    override fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T = ziyaretci.ziyaretEt(this)       // ConcreteElement
 }
 
 class PromosyonBilet(seferNo: String, rota: Rota, tabanFiyat: Double) : TemelBilet(seferNo, rota, tabanFiyat) {
     override val ad = "Promosyon"
     override val katsayi = 0.7
     override val iade = 0.0
+    override fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T = ziyaretci.ziyaretEt(this)       // ConcreteElement
 }
 
 /** Creator: ortak satış akışı burada, değişen iki adım (satış kuralı + ürün) alt sınıflarda (şablon metot). */

@@ -1,6 +1,7 @@
 package ucak.repository
 
 import ucak.domain.Rezervasyon
+import ucak.domain.RezervasyonGrubu
 import ucak.domain.Rota
 import ucak.domain.Sefer
 
@@ -25,4 +26,21 @@ class RezervasyonDeposu {
     fun ekle(rez: Rezervasyon) { kayitlar[rez.pnr] = rez }
     fun bul(pnr: String): Rezervasyon = kayitlar[pnr] ?: throw KayitBulunamadi("Rezervasyon bulunamadı: $pnr. PNR numarasını menüdeki 7 numaralı seçenekten görebilirsiniz")
     fun listele(): List<Rezervasyon> = kayitlar.values.toList()
+}
+
+/** Bellek içi grup deposu (Composite'in kök elemanlarını adlarıyla saklar). */
+class GrupDeposu {
+    private val kayitlar = linkedMapOf<String, RezervasyonGrubu>()
+
+    fun ekle(grup: RezervasyonGrubu) {
+        require(grup.ad !in kayitlar) { "Bu adla bir grup zaten var: ${grup.ad}" }
+        kayitlar[grup.ad] = grup
+    }
+
+    fun bul(ad: String): RezervasyonGrubu =
+        kayitlar[ad] ?: throw KayitBulunamadi(
+            "Grup bulunamadı: $ad. " + if (kayitlar.isEmpty()) "Henüz grup oluşturulmadı" else "Kayıtlı gruplar: ${kayitlar.keys.joinToString(", ")}",
+        )
+
+    fun listele(): List<RezervasyonGrubu> = kayitlar.values.toList()
 }

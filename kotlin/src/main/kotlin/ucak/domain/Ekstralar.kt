@@ -20,6 +20,7 @@ abstract class EkstraDekorator(val sarilan: Bilet) : Bilet {
     override fun rota(): Rota = sarilan.rota()               // delege
     override fun iadeOrani(): Double = sarilan.iadeOrani()   // delege
     override fun temelBilet(): TemelBilet = sarilan.temelBilet()  // delege
+    override fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T = sarilan.kabulEt(ziyaretci)   // delege (Visitor)
     override fun toString(): String = biletMetni(this)
 }
 

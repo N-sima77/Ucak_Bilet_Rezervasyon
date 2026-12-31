@@ -12,9 +12,11 @@ import ucak.domain.IslemYoneticisi
 import ucak.domain.OdemeKomutu
 import ucak.domain.OncelikliBinis
 import ucak.domain.PromosyonFabrikasi
+import ucak.domain.RezervasyonGrubu
 import ucak.domain.Rezervasyon
 import ucak.domain.SicakYemek
 import ucak.domain.eBiletMetni
+import ucak.repository.GrupDeposu
 import ucak.repository.RezervasyonDeposu
 import ucak.repository.SeferDeposu
 
@@ -24,6 +26,7 @@ class RezervasyonServisi(
     val seferler: SeferDeposu,
     private val gozlemciler: List<Gozlemci> = emptyList(),
     private val yonetici: IslemYoneticisi = IslemYoneticisi(),     // Command: Invoker
+    val gruplar: GrupDeposu = GrupDeposu(),                    // Composite: grup kökleri
 ) {
     /** Bilet sınıfı adı -> ConcreteCreator (if/else zinciri yok). */
     val fabrikalar: Map<String, BiletFabrikasi> = mapOf(
@@ -63,6 +66,21 @@ class RezervasyonServisi(
     fun ode(pnr: String) = yonetici.calistir(OdemeKomutu(rezervasyonlar.bul(pnr)))
     fun checkIn(pnr: String) = yonetici.calistir(CheckInKomutu(rezervasyonlar.bul(pnr)))
     fun iptal(pnr: String) = yonetici.calistir(IptalKomutu(rezervasyonlar.bul(pnr)))
+
+    /** Composite: verilen rezervasyonlardan (ve isteğe bağlı alt gruplardan) bir grup oluşturur. */
+    fun grupOlustur(ad: String, pnrler: List<String>, altGruplar: List<String> = emptyList()): RezervasyonGrubu {
+        require(ad.isNotBlank()) { "Grup adı boş olamaz" }
+        require(pnrler.isNotEmpty() || altGruplar.isNotEmpty()) { "Gruba en az bir rezervasyon veya alt grup eklenmeli" }
+        val grup = RezervasyonGrubu(ad.trim())
+        pnrler.forEach { grup.ekle(rezervasyonlar.bul(it)) }
+        altGruplar.forEach { grup.ekle(gruplar.bul(it)) }
+        gruplar.ekle(grup)
+        return grup
+    }
+
+    fun grupOde(ad: String) = gruplar.bul(ad).ode()
+    fun grupCheckIn(ad: String) = gruplar.bul(ad).checkIn()
+    fun grupIptal(ad: String) = gruplar.bul(ad).iptal()
 
     /** Son işlemi geri alır; geri alınan işlemin açıklamasını döndürür. */
     fun sonIslemiGeriAl(): String = yonetici.sonIslemiGeriAl().aciklama

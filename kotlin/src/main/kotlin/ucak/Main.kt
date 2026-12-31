@@ -1,5 +1,6 @@
 package ucak
 
+import ucak.ai.SahteLLM
 import ucak.ai.asistanOlustur
 import ucak.ai.yapayZekaSimulasyonu
 import ucak.domain.EpostaGozlemcisi
@@ -12,6 +13,7 @@ import ucak.presentation.Konsol
 import ucak.repository.RezervasyonDeposu
 import ucak.repository.SeferDeposu
 import ucak.services.RezervasyonServisi
+import ucak.services.UcakBiletiSistemi
 import java.io.BufferedReader
 import java.io.FileDescriptor
 import java.io.FileOutputStream
@@ -51,9 +53,37 @@ fun anaDemo(servis: RezervasyonServisi, cikti: Yazici = STDOUT_YAZICI) {
     cikti("Şu an: ${r2.durumAdi}")
     cikti("Geri alınan işlem: ${servis.sonIslemiGeriAl()}")
     cikti("Şu an: ${r2.durumAdi} (iade tutarı: ${r2.iadeTutari})")
+
+    cikti("\n== Grup rezervasyonu (Composite): grup tek rezervasyon gibi ödenir ==")
+    val a1 = servis.rezervasyonYap("Ali", "TK101", "ekonomi")
+    val a2 = servis.rezervasyonYap("Veli", "TK101", "ekonomi", listOf("bagaj"))
+    val grup = servis.grupOlustur("Aile gezisi", listOf(a1.pnr, a2.pnr))
+    grup.ozet().forEach(cikti)
+    servis.grupOde("Aile gezisi")
+    cikti("Grup ödendi: ${grup.yapraklar().joinToString { it.durumAdi }}")
+
+    cikti("\n== Grup işlemi 'ya hep ya hiç': biri ödenmemişse check-in tamamen geri alınır ==")
+    val a3 = servis.rezervasyonYap("Can", "TK101", "ekonomi")
+    val a4 = servis.rezervasyonYap("Deniz", "TK101", "ekonomi")
+    servis.ode(a3.pnr)
+    servis.grupOlustur("Karışık grup", listOf(a3.pnr, a4.pnr))
+    try {
+        servis.grupCheckIn("Karışık grup")
+    } catch (e: Exception) {
+        cikti("HATA: ${e.message}")
+    }
+    cikti("Sonuç: ${a3.durumAdi} / ${a4.durumAdi}")
+
+    cikti("\n== Facade: asistanla rezervasyon tek çağrıda ==")
+    val sistem = UcakBiletiSistemi(servis, asistanOlustur(servis, SahteLLM(), yazici = {}))
+    val r3 = sistem.asistanlaRezervasyon("Zeynep", "Londra için business bilet, sıcak yemek istiyorum") { ozet ->
+        cikti("Asistan anladı: $ozet")
+        true
+    }
+    cikti("${r3.pnr} oluşturuldu: ${r3.bilet}")
 }
 
-
+/** Türkçe karakterlerin her terminalde doğru görünmesi için çıktıyı UTF-8'e sabitler. */
 fun utf8Ayarla() {
     System.setOut(PrintStream(FileOutputStream(FileDescriptor.out), true, "UTF-8"))
     System.setErr(PrintStream(FileOutputStream(FileDescriptor.err), true, "UTF-8"))
@@ -73,7 +103,7 @@ fun main(args: Array<String>) {
                         "Gerçek asistan için GEMINI_API_KEY ortam değişkenini tanımlayın.",
             )
             val okuyucu = BufferedReader(InputStreamReader(System.`in`, Charsets.UTF_8))
-            Konsol(servis, asistanOlustur(servis), girdi = { okuyucu.readLine() }).calistir()
+            Konsol(UcakBiletiSistemi(servis, asistanOlustur(servis)), girdi = { okuyucu.readLine() }).calistir()
         }
     }
 }

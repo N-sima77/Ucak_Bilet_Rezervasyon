@@ -1,8 +1,11 @@
 # Uçak Bileti Rezervasyon Sistemi · Kotlin sürümü
 
+> **Tasarım Kalıpları** dersi dönem projesi.
+> GitHub: [N-sima77](https://github.com/N-sima77) · Depo: [Ucak_Bilet_Rezervasyon](https://github.com/N-sima77/Ucak_Bilet_Rezervasyon) (bu proje `kotlin/` klasöründedir)
+
 Bilet sınıfı, ekstralar ve indirimlerle fiyatlanan, rezervasyonun yaşam döngüsünü yöneten ve serbest metinden
-rezervasyon isteği çıkaran bir **yapay zekâ asistanı** içeren uçak bileti rezervasyon sistemidir. Proje önce
-Python'da yazıldı; bu repo aynı tasarımın **Kotlin karşılığıdır**. İki sürümün demo çıktıları aynıdır.
+rezervasyon isteği çıkaran bir **yapay zekâ asistanı** içeren uçak bileti rezervasyon sistemidir.Proje önce
+Python'da yazıldı;Bu repo tasarımın **Kotlin karşılığıdır**.
 
 **Durum:** alan katmanı, servisler, yapay zekâ asistanı ve konsol arayüzü hazır. Android arayüzü ve hava durumu
 entegrasyonu planlanmıştır ([Yol haritası](#yol-haritası)).
@@ -13,7 +16,7 @@ entegrasyonu planlanmıştır ([Yol haritası](#yol-haritası)).
 |-------|--------|
 | [docs/TASARIM_KALIPLARI.md](docs/TASARIM_KALIPLARI.md) | Her kalıp için sorun, çözüm, roller, **UML diyagramları**, koddan alıntı ve test eşlemesi |
 | [docs/KURULUM.md](docs/KURULUM.md) | Kurulum, çalıştırma modları, yapay zekâ anahtarı, sık sorunlar |
-| [docs/TEST.md](docs/TEST.md) | 101 testin açıklaması, test yöntemleri, kalıp–test eşlemesi |
+| [docs/TEST.md](docs/TEST.md) | 135 testin açıklaması, test yöntemleri, kalıp–test eşlemesi |
 
 ## Çalıştırma
 
@@ -52,14 +55,16 @@ ve sınıfların yanındaki yorumlarda yazılıdır.
 | 5 | **Adapter** | Yapısal | Model sağlayıcısından bağımsızlık, anahtarsız test | [`Adapterlar.kt`](src/main/kotlin/ucak/ai/Adapterlar.kt) |
 | 6 | **Decorator** (ikinci kullanım) | Yapısal | Model çağrısına tekrar deneme, önbellek, log | [`Dekoratorlar.kt`](src/main/kotlin/ucak/ai/Dekoratorlar.kt) |
 | 7 | **Chain of Responsibility** | Davranışsal | Güvenilmez model çıktısını kural kural doğrulama | [`Dogrulama.kt`](src/main/kotlin/ucak/ai/Dogrulama.kt) |
-| – | Strategy → **fonksiyon tipi** *(dile gömülü, 1/2)* | – | İndirim kuralları | [`Indirimler.kt`](src/main/kotlin/ucak/domain/Indirimler.kt) |
-| – | Visitor → **sealed class + when** *(dile gömülü, 2/2)* | – | Bilet türüne göre e-bilet metni | [`EBilet.kt`](src/main/kotlin/ucak/domain/EBilet.kt) |
-| 8 | **Singleton** (klasik) | Yaratımsal | PNR numaralarının uygulama genelinde benzersizliği | [`PnrUretici.kt`](src/main/kotlin/ucak/domain/PnrUretici.kt) |
-| 9 | **Command** | Davranışsal | İşlemlerin kaydı ve son işlemi geri alma | [`Komutlar.kt`](src/main/kotlin/ucak/domain/Komutlar.kt) |
+| 8 | **Strategy** | Davranışsal | İndirim algoritmalarının çalışma zamanında değişmesi | [`Indirimler.kt`](src/main/kotlin/ucak/domain/Indirimler.kt) |
+| 9 | **Visitor** | Davranışsal | Bilet türüne göre değişen işlemler (e-bilet notu, bagaj hakkı) | [`Ziyaretciler.kt`](src/main/kotlin/ucak/domain/Ziyaretciler.kt) |
+| 10 | **Singleton** (klasik) | Yaratımsal | PNR numaralarının uygulama genelinde benzersizliği | [`PnrUretici.kt`](src/main/kotlin/ucak/domain/PnrUretici.kt) |
+| 11 | **Command** | Davranışsal | İşlemlerin kaydı ve son işlemi geri alma | [`Komutlar.kt`](src/main/kotlin/ucak/domain/Komutlar.kt) |
+| 12 | **Facade** | Yapısal | Arayüzün iki alt sistemi (rezervasyon, yapay zekâ) tanımak zorunda kalması | [`UcakBiletiSistemi.kt`](src/main/kotlin/ucak/services/UcakBiletiSistemi.kt) |
+| 13 | **Composite** | Yapısal | Tek rezervasyon ve rezervasyon grubunu aynı şekilde işleme | [`RezervasyonBileseni.kt`](src/main/kotlin/ucak/domain/RezervasyonBileseni.kt) |
 
-Üç GoF grubunun hepsinden kalıp vardır. Dile gömülü karşılıklar **en fazla iki** kalıp için kullanılmıştır.
+Üç GoF grubunun hepsinden kalıp vardır (**12 farklı GoF kalıbı**). Bu sürümde **hiçbir kalıp dile gömülü karşılıkla yazılmamıştır**: tüm roller açık sınıf ve arayüzlerle karşılanır.
 
-### Kotlin'de kaçınılan kısayollar
+### Kotlin'de bilerek kaçınılan kısayollar
 
 Kotlin birçok kalıbı tek satırda yazdıran özellikler sunar; bunlar kalıbı gizler ve "dile gömülü" sayılır. Bu yüzden:
 
@@ -67,14 +72,15 @@ Kotlin birçok kalıbı tek satırda yazdıran özellikler sunar; bunlar kalıb�
 |---------|-------------------|
 | `by` (sınıf delegasyonu) | Decorator'ın dile gömülü karşılığıdır; devretme her metotta **açıkça** yazıldı |
 | `StateFlow`, `LiveData`, `Delegates.observable` | Çerçeve/dil yapısıdır, kalıp sayısına girmez; Observer elle yazıldı |
-| `object` ve `by lazy` (Singleton) | Singleton artık bir kalıp olarak kullanılıyor (`PnrUretici`) ve bilerek klasik biçimde (özel kurucu + çift kontrollü kilitleme) yazıldı; `object` kullanılsaydı dile gömülü karşılık sayısı üçe çıkardı |
+| `object` ve `by lazy` (Singleton) | `object` Singleton'ın dile gömülü karşılığıdır; `PnrUretici` klasik biçimde (özel kurucu + çift kontrollü kilitleme) yazıldı |
+| `lambda` / fonksiyon tipi (Strategy) | Python sürümünde böyleydi; Kotlin'de `IndirimStratejisi` arayüzü ve somut indirim sınıfları yazıldı |
+| `sealed class` + `when` (Visitor) | `accept/visit` açıkça yazıldı (`kabulEt` + `BiletZiyaretcisi`); `when` ile tür eşleştirme dile gömülü olurdu |
 | `enum` içine davranış gömmek | State yerine geçerdi; durumlar ayrı sınıflardır |
 
 ### Kotlin'in kalıpları öne çıkardığı yerler
 
 - Roller `interface` ve `abstract class` ile yazılır; soyut sınıfı örneklemek **derleme hatasıdır** (Python'da çalışma zamanı hatası).
-- `TemelBilet` bir **sealed class**'tır: bilet türleri kapalı bir kümedir ve `eBiletMetni` içindeki `when`'e yeni bir tür
-  eklenmezse derleyici hata verir.
+- `TemelBilet` bir **sealed class**'tır: bilet türleri kapalı bir kümedir. `BiletZiyaretcisi` her tür için bir `ziyaretEt` ister; yeni bir tür eklenirse derleyici tüm ziyaretçilerde eksik metodu gösterir.
 - Sınıflar varsayılan olarak kapalıdır; genişletilecek yerler `open`/`abstract`/`interface` ile açıkça işaretlidir.
 
 ## Python ile karşılaştırma
@@ -82,8 +88,8 @@ Kotlin birçok kalıbı tek satırda yazdıran özellikler sunar; bunlar kalıb�
 | Python | Kotlin |
 |--------|--------|
 | `abc.ABC` + `@abstractmethod` | `interface` / `abstract class` |
-| `lambda` sözlüğü | `typealias IndirimStratejisi = (Double) -> Double` |
-| `match-case` | `sealed class` + `when` |
+| `lambda` sözlüğü (dile gömülü Strategy) | `IndirimStratejisi` arayüzü + somut indirim sınıfları |
+| `match-case` (dile gömülü Visitor) | `BiletZiyaretcisi` arayüzü + `kabulEt` |
 | `logging` | Dışarıdan verilen `Yazici` (`(String) -> Unit`) |
 | `ValueError` | `IllegalArgumentException` (`require`) |
 | `urllib` + sahte `gonder` parametresi | `HttpGonderici` arayüzü + `HttpURLConnection` (Android'de de çalışır) |
@@ -120,7 +126,7 @@ flowchart TD
 
 ## Testler
 
-`kotlin.test` + JUnit 5 ile **101 test**: kalıpların davranışı, **kalıp yapı testleri** (arayüzler soyut mu, decorator sarıyor mu,
+`kotlin.test` + JUnit 5 ile **135 test**: kalıpların davranışı, **kalıp yapı testleri** (arayüzler soyut mu, decorator sarıyor mu,
 zincir sırası...), asistan güvenliği, JSON okuyucu, gerçek HTTP katmanı ve konsol menüsü. Çalıştırma: `./gradlew test`.
 
 ## Proje yapısı
@@ -133,13 +139,17 @@ src/main/kotlin/ucak/
 │   ├── Ekstralar.kt              # Decorator: bagaj, öncelikli biniş, yemek
 │   ├── Durumlar.kt               # State
 │   ├── Olaylar.kt                # Observer
-│   ├── Indirimler.kt             # Strategy → fonksiyon tipi
-│   ├── EBilet.kt                 # Visitor → sealed + when
+│   ├── Indirimler.kt             # Strategy: arayüz + somut indirimler
+│   ├── Ziyaretciler.kt           # Visitor: BiletZiyaretcisi + somut ziyaretçiler
+│   ├── EBilet.kt                 # Visitor'ın istemcisi
+│   ├── RezervasyonBileseni.kt    # Composite: arayüz + RezervasyonGrubu
 │   ├── PnrUretici.kt             # Singleton (klasik)
 │   ├── Komutlar.kt               # Command: Komut, ConcreteCommand'lar, IslemYoneticisi
 │   └── Rezervasyon.kt, Rota.kt, Yazici.kt
 ├── repository/Depolar.kt         # bellek içi depolar
-├── services/RezervasyonServisi.kt
+├── services/
+│   ├── RezervasyonServisi.kt     # rezervasyon alt sistemi
+│   └── UcakBiletiSistemi.kt      # Facade (rezervasyon + yapay zekâ)
 ├── presentation/Konsol.kt        # konsol menüsü
 └── ai/                           # yapay zekâ asistanı
     ├── Arayuz.kt                 # LLMIstemcisi (Adapter'ın Target'ı)
@@ -147,11 +157,10 @@ src/main/kotlin/ucak/
     ├── Dekoratorlar.kt           # Decorator: tekrar deneme, önbellek, log
     ├── Dogrulama.kt              # Chain of Responsibility
     ├── Asistan.kt, Yapilandirma.kt, Demo.kt, Json.kt
-src/test/kotlin/ucak/             # 101 test
+src/test/kotlin/ucak/             # 135 test
 ```
 
 ## Bilinen sınırlar
 
 Veriler bellekte tutulur (kalıcılık yoktur). `INDIRIMLER` değiştirilebilir bir üst düzey haritadır (yeni indirim eklemek için);
 dekoratör nesne kimliğini gizler, bu yüzden `temelBilet()` eklenmiştir.
-

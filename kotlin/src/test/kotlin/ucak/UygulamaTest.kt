@@ -10,6 +10,7 @@ import ucak.ai.asistanOlustur
 import ucak.ai.yapayZekaSimulasyonu
 import ucak.presentation.Konsol
 import ucak.services.RezervasyonServisi
+import ucak.services.UcakBiletiSistemi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -20,7 +21,7 @@ private fun sessizServis() = servisOlustur({}, {}, {})
 private fun menu(servis: RezervasyonServisi, girdiler: List<String>, asistan: RezervasyonAsistani? = null): String {
     val kuyruk = ArrayDeque(girdiler)
     val cikti = StringBuilder()
-    Konsol(servis, asistan, girdi = { kuyruk.removeFirstOrNull() }, cikti = { cikti.appendLine(it) }).calistir()
+    Konsol(UcakBiletiSistemi(servis, asistan), girdi = { kuyruk.removeFirstOrNull() }, cikti = { cikti.appendLine(it) }).calistir()
     return cikti.toString()
 }
 
@@ -74,7 +75,7 @@ class KonsolMenusuTest {
     @Test fun gecersizMenuSecimiAciklayiciMesajVerir() {
         val cikti = menu(servis, listOf("ai-demo", "99", "", "0"))
         assertEquals(3, Regex("Geçersiz seçim").findAll(cikti).count())
-        assertTrue("0 ile 9 arasında" in cikti)
+        assertTrue("0 ile 12 arasında" in cikti)
     }
 
     @Test fun turkceKarakterVeBuyukHarfDuzeltilir() {

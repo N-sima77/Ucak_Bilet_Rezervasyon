@@ -48,8 +48,8 @@ Windows'ta `gradlew.bat` kullanın. macOS/Linux'ta "Permission denied" alırsan�
 
 | Argüman | Ne yapar? |
 |---------|-----------|
-| *(yok)* | Etkileşimli konsol menüsü (0-9) |
-| `--demo` | Bilet, ekstra, indirim, ödeme, check-in, iptal ve State hatası; Observer bildirimleri |
+| *(yok)* | Etkileşimli konsol menüsü (0-12) |
+| `--demo` | Bilet, ekstra, indirim, ödeme, check-in, iptal, State hatası, geri alma, **grup rezervasyonu** ve **Facade ile asistanlı rezervasyon**; Observer bildirimleri |
 | `--ai-demo` | Yapay zekâ asistanı simülasyonu: normal akış, tekrar deneme, önbellek, güvenilmez çıktıların reddi, insan onayı |
 
 ## 6. Menüyü kullanma
@@ -64,7 +64,7 @@ Rezervasyon için menüden `2` seçin ve soruları yanıtlayın:
 | Ekstralar | `bagaj,oncelik` (boş bırakılabilir) |
 | İndirim | `ogrenci`, `sadakat`, `kampanya` veya boş |
 
-Sonra `3` ödeme, `4` check-in, `5` iptal, `6` e-bilet, `7` rezervasyon listesi için **PNR** (örn. `PNR0001`) ister. **`9` son işlemi geri alır** (ödeme, check-in veya iptal).
+Sonra `3` ödeme, `4` check-in, `5` iptal, `6` e-bilet, `7` rezervasyon listesi için **PNR** (örn. `PNR0001`) ister. **`9` son işlemi geri alır** (ödeme, check-in veya iptal). **`10` grup oluşturur** (PNR'leri virgülle ayırın), **`11` grup işlemi yapar** (`ode`, `checkin`, `iptal`; bir rezervasyon işlemi yapamazsa tüm grup işlemi geri alınır), **`12` grupları listeler**.
 `8` ile yapay zekâ asistanı: `Ankara'ya öğrenci indirimiyle bagajlı ekonomi bilet istiyorum` gibi serbest metin yazılır, asistanın anladığı özet gösterilir ve `e` ile onaylanır. Girdiler büyük/küçük harf ve Türkçe karakter farkına dayanıklıdır (`Öğrenci` = `ogrenci`).
 
 ## 7. Yapay zekâ asistanı: demo modu ve gerçek model
@@ -92,7 +92,7 @@ Gerçek model (Google Gemini) için `GEMINI_API_KEY` ortam değişkenini tanıml
 | Eklenti veya bağımlılık indirilemiyor | İnternet/proxy ayarını kontrol edin; ilk senkronizasyon internet ister |
 | `Permission denied: ./gradlew` | `chmod +x gradlew` |
 | Türkçe karakterler `?` görünüyor | Windows terminalinde `chcp 65001`; Android Studio'nun Run penceresinde sorun yoktur |
-| Menüde `ai-demo` yazınca "Geçersiz seçim" | `--demo`/`--ai-demo` menüye değil programa **argüman** olarak verilir; menüde yalnızca 0-9 geçerlidir |
+| Menüde `ai-demo` yazınca "Geçersiz seçim" | `--demo`/`--ai-demo` menüye değil programa **argüman** olarak verilir; menüde yalnızca 0-12 geçerlidir |
 | `Sefer bulunamadı` | Geçerli seferler `TK101`, `TK102`, `TK202` |
 | `./gradlew run` menüsünde klavye çalışmıyor | `./gradlew run --console=plain` deneyin veya `Main.kt`'yi doğrudan çalıştırın |
 

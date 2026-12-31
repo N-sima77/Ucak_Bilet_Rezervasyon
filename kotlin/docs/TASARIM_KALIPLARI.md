@@ -15,16 +15,18 @@ Diyagramlar [Mermaid](https://mermaid.js.org/) ile yazılmıştır ve GitHub'da 
 | 5 | [Adapter](#5-adapter) | Yapısal | Model sağlayıcısından bağımsızlık, ağsız test | [`Adapterlar.kt`](../src/main/kotlin/ucak/ai/Adapterlar.kt) |
 | 6 | [Decorator (LLM)](#6-decorator-llm-için-ikinci-kullanım) | Yapısal | Model çağrısına tekrar deneme, önbellek, log | [`Dekoratorlar.kt`](../src/main/kotlin/ucak/ai/Dekoratorlar.kt) |
 | 7 | [Chain of Responsibility](#7-chain-of-responsibility) | Davranışsal | Güvenilmez model çıktısını kural kural doğrulama | [`Dogrulama.kt`](../src/main/kotlin/ucak/ai/Dogrulama.kt) |
-| – | [Strategy → fonksiyon tipi](#8-strategy--fonksiyon-tipi-dile-gömülü-12) *(dile gömülü, 1/2)* | – | İndirim kuralları | [`Indirimler.kt`](../src/main/kotlin/ucak/domain/Indirimler.kt) |
-| – | [Visitor → sealed + when](#9-visitor--sealed-class--when-dile-gömülü-22) *(dile gömülü, 2/2)* | – | Bilet türüne göre e-bilet metni | [`EBilet.kt`](../src/main/kotlin/ucak/domain/EBilet.kt) |
+| 8 | [Strategy](#8-strategy) | Davranışsal | İndirim algoritmalarının çalışma zamanında değişmesi | [`Indirimler.kt`](../src/main/kotlin/ucak/domain/Indirimler.kt) |
+| 9 | [Visitor](#9-visitor) | Davranışsal | Bilet türüne göre değişen işlemler (e-bilet notu, bagaj hakkı) | [`Ziyaretciler.kt`](../src/main/kotlin/ucak/domain/Ziyaretciler.kt) |
 | 10 | [Singleton](#10-singleton) | Yaratımsal | PNR numaralarının uygulama genelinde benzersizliği | [`PnrUretici.kt`](../src/main/kotlin/ucak/domain/PnrUretici.kt) |
 | 11 | [Command](#11-command) | Davranışsal | İşlemlerin kaydı ve son işlemi geri alma | [`Komutlar.kt`](../src/main/kotlin/ucak/domain/Komutlar.kt) |
+| 12 | [Facade](#12-facade) | Yapısal | Arayüzün iki alt sistemi tanımak ve sıralamak zorunda kalması | [`UcakBiletiSistemi.kt`](../src/main/kotlin/ucak/services/UcakBiletiSistemi.kt) |
+| 13 | [Composite](#13-composite) | Yapısal | Tek rezervasyon ve rezervasyon grubunu aynı şekilde işleme | [`RezervasyonBileseni.kt`](../src/main/kotlin/ucak/domain/RezervasyonBileseni.kt) |
 
-Üç GoF grubunun (yaratımsal, yapısal, davranışsal) hepsinden kalıp vardır: toplam **8 farklı GoF kalıbı** (Decorator iki yerde kullanılmıştır). Dile gömülü karşılıklar **en fazla iki** kalıp için kullanılmıştır; Singleton bu yüzden klasik biçimde yazılmıştır.
+Üç GoF grubunun (yaratımsal, yapısal, davranışsal) hepsinden kalıp vardır: toplam **12 farklı GoF kalıbı** (Decorator iki yerde kullanılmıştır). **Hiçbir kalıp dile gömülü karşılıkla yazılmamıştır:** tüm roller açık sınıf ve arayüzlerle karşılanır (Python sürümünde Strategy `lambda` ve Visitor `match-case` ile yazılmıştı; Kotlin sürümünde ikisi de klasik biçime çevrilmiştir).
 
 **Kalıp sayısına dahil edilmeyenler:** Kotlin'in ve çerçevelerin hazır sunduğu yapılar (`StateFlow`, `LiveData`, `Delegates.observable`, `ViewModel`, `by` ile sınıf delegasyonu, `object`) bilerek kullanılmamıştır; sayılan kalıplar elle yazılmıştır.
 
-**Kalıp iddia edilmeyen fonksiyon tipli parametreler:** `Yazici` (çıktı yazıcısı), `HttpGonderici` (ağ erişimi), `uyku`, `ortam` ve `girdi` yalnızca **bağımlılık enjeksiyonu** içindir: dış dünyaya (konsol, ağ, zaman, ortam değişkenleri) erişimi dışarıdan verilebilir kılar ve testlerde sahtesi kullanılır. Bunlar için kalıp iddiası yoktur ve "dile gömülü karşılık" sayısına dahil edilmemiştir; dile gömülü karşılıklar yalnızca **iki** tanedir: Strategy → `IndirimStratejisi` ve Visitor → `sealed class` + `when`.
+**Kalıp iddia edilmeyen fonksiyon tipli parametreler:** `Yazici` (çıktı yazıcısı), `HttpGonderici` (ağ erişimi), `uyku`, `ortam` ve `girdi` yalnızca **bağımlılık enjeksiyonu** içindir: dış dünyaya (konsol, ağ, zaman, ortam değişkenleri) erişimi dışarıdan verilebilir kılar ve testlerde sahtesi kullanılır. Bunlar için kalıp iddiası yoktur; yalnızca bağımlılık enjeksiyonudur. Kalıpların kendisi (ör. Strategy'nin `IndirimStratejisi`'si) fonksiyon tipi değil, açık arayüz ve sınıflarla yazılmıştır.
 
 ## Katılımcı rolleri
 
@@ -37,10 +39,12 @@ Diyagramlar [Mermaid](https://mermaid.js.org/) ile yazılmıştır ve GitHub'da 
 | Adapter | Target: `LLMIstemcisi` · Adapter: `GeminiAdapter` · Adaptee: Gemini REST API · test için `SahteLLM` |
 | Decorator (LLM) | Component: `LLMIstemcisi` · Decorator: `LLMDekoratoru` · ConcreteDecorator: `TekrarDeneyenLLM`, `OnbellekliLLM`, `LogLLM` |
 | Chain of Responsibility | Handler: `Dogrulayici` · ConcreteHandler: `SemaDogrulayici`, `SeferDogrulayici`, `SecenekDogrulayici` |
-| Strategy (fonksiyon tipi) | Strategy: `IndirimStratejisi` · ConcreteStrategy: `INDIRIMLER` içindeki lambda'lar · Context: `Rezervasyon.odenecekTutar()` |
-| Visitor (when) | Element: `TemelBilet` alt sınıfları · "Visitor": `eBiletMetni` içindeki `when` |
+| Strategy | Strategy: `IndirimStratejisi` · ConcreteStrategy: `IndirimsizStrateji`, `OgrenciIndirimi`, `SadakatIndirimi`, `KampanyaIndirimi` · Context: `Rezervasyon` |
+| Visitor | Visitor: `BiletZiyaretcisi` · ConcreteVisitor: `EBiletNotuZiyaretcisi`, `UcretsizBagajZiyaretcisi` · Element: `Bilet` (`kabulEt`) · ConcreteElement: `EkonomiBilet`, `BusinessBilet`, `PromosyonBilet` · Client: `eBiletMetni` |
 | Singleton | Singleton: `PnrUretici` (özel kurucu, `ornegiAl()` erişim noktası) · İstemci: `Rezervasyon` |
 | Command | Command: `Komut` · ConcreteCommand: `OdemeKomutu`, `CheckInKomutu`, `IptalKomutu` · Receiver: `Rezervasyon` · Invoker: `IslemYoneticisi` · Client: `RezervasyonServisi` |
+| Facade | Facade: `UcakBiletiSistemi` · Alt sistemler: `RezervasyonServisi`, `RezervasyonAsistani` · Client: `Konsol` |
+| Composite | Component: `RezervasyonBileseni` · Leaf: `Rezervasyon` · Composite: `RezervasyonGrubu` · Client: `RezervasyonServisi`, `UcakBiletiSistemi` |
 
 ## 1. Factory Method
 
@@ -428,65 +432,125 @@ class SeferDogrulayici(private val seferler: SeferDeposu) : Dogrulayici() {   //
 
 **Test:** `ZincirVeAsistanTest`, `ChainOfResponsibilityYapisiTest`
 
-## 8. Strategy → fonksiyon tipi (dile gömülü, 1/2)
+## 8. Strategy
 
-Klasik Strategy'de `IndirimStrategy` arayüzü ve her indirim için bir sınıf gerekirdi. Kotlin'de fonksiyonlar birinci sınıf olduğu için strateji `(Double) -> Double` tipinde bir fonksiyondur. **Roller:** Strategy = `IndirimStratejisi`, ConcreteStrategy = `INDIRIMLER` içindeki lambda'lar, Context = `Rezervasyon.odenecekTutar()`.
-
-```mermaid
-flowchart LR
-    R["Rezervasyon.odenecekTutar()"] -->|indirimKodu| H["INDIRIMLER haritasi"]
-    H --> A["yok: f"]
-    H --> B["ogrenci: f x 0.85"]
-    H --> C["sadakat: f x 0.90"]
-    H --> D["kampanya: f - 200"]
-```
-
-```kotlin
-typealias IndirimStratejisi = (Double) -> Double
-
-val INDIRIMLER: MutableMap<String, IndirimStratejisi> = mutableMapOf(
-    "yok" to { f -> f },
-    "ogrenci" to { f -> f * 0.85 },
-    "sadakat" to { f -> f * 0.90 },
-    "kampanya" to { f -> maxOf(f - 200, 0.0) },
-)
-
-fun odenecekTutar(): Double = INDIRIMLER.getValue(indirimKodu).invoke(bilet.fiyat())   // Strategy
-```
-
-**Test:** `DileGomuluKarsiliklarTest`, `StateObserverStrategyTest`
-
-## 9. Visitor → sealed class + when (dile gömülü, 2/2)
-
-Klasik Visitor'da her bilet sınıfına `accept()` ve bir Visitor sınıfına `visit*()` metotları gerekirdi. `TemelBilet` bir **sealed class** olduğu için `when` tüm alt sınıfları eşler ve **derleyici hiçbir türün unutulmadığını denetler**.
+- **Sorun:** İndirim hesabı (öğrenci, sadakat, kampanya) türe göre değişen bir **algoritmadır**; yeni kampanyalar ve yolcu türleri sürekli eklenir.
+- **Kalıp olmasaydı:** `odenecekTutar` içinde indirim türüne göre bir `if/else` zinciri olurdu; her yeni indirim bu metodu değiştirirdi.
+- **Çözüm:** Her indirim türü `IndirimStratejisi` arayüzünü uygulayan ayrı bir sınıftır. `Rezervasyon` (Context) hangi indirimin uygulandığını bilmez, seçili stratejiye **devreder**. Strateji çalışma zamanında `indirimDegistir` ile değiştirilebilir (yalnızca ödemeden önce). Yeni indirim = yeni bir sınıf ve kayda bir satır.
+- **Python sürümünden fark:** Python'da bu kalıp `lambda` ile (dile gömülü) yazılmıştı; Kotlin sürümünde roller açık sınıflarla karşılanır.
 
 ```mermaid
-flowchart TD
-    E["eBiletMetni(bilet)"] --> W{"when bilet.temelBilet()"}
-    W --> B["BusinessBilet: Lounge dahil"]
-    W --> P["PromosyonBilet: degisiklik ve iade yok"]
-    W --> K["EkonomiBilet: degisiklik ucretli"]
-```
-
-```kotlin
-fun eBiletMetni(bilet: Bilet): String {
-    val not = when (bilet.temelBilet()) {
-        is BusinessBilet -> "Lounge erişimi dahil, ücretsiz değişiklik"
-        is PromosyonBilet -> "Değişiklik ve iade yapılamaz"
-        is EkonomiBilet -> "Değişiklik ücrete tabidir"
+classDiagram
+    class IndirimStratejisi {
+        <<interface>>
+        +uygula(tutar) Double
     }
-    return "E-BİLET | ${bilet.aciklama()} | $not"
+    class IndirimsizStrateji
+    class OgrenciIndirimi
+    class SadakatIndirimi
+    class KampanyaIndirimi
+    class Rezervasyon {
+        +odenecekTutar() Double
+        +indirimDegistir(yeniKod)
+    }
+    IndirimStratejisi <|.. IndirimsizStrateji
+    IndirimStratejisi <|.. OgrenciIndirimi
+    IndirimStratejisi <|.. SadakatIndirimi
+    IndirimStratejisi <|.. KampanyaIndirimi
+    Rezervasyon ..> IndirimStratejisi : devreder
+```
+
+```kotlin
+interface IndirimStratejisi {                           // Strategy
+    fun uygula(tutar: Double): Double
+}
+
+class OgrenciIndirimi : IndirimStratejisi {             // ConcreteStrategy
+    override fun uygula(tutar: Double): Double = tutar * 0.85
+}
+
+fun odenecekTutar(): Double = INDIRIMLER.getValue(indirimKodu).uygula(bilet.fiyat())
+
+fun indirimDegistir(yeniKod: String) {
+    require(yeniKod in INDIRIMLER) { "Bilinmeyen indirim: $yeniKod. Geçerli indirimler: ${INDIRIMLER.keys.joinToString(", ")}" }
+    if (durum !is Opsiyonlu) {
+        throw GecersizIslemHatasi("Rezervasyon '${durum.ad}' durumunda olduğu için indirim değiştirilemez (yalnızca ödemeden önce değiştirilebilir)")
+    }
+    indirimKodu = yeniKod
 }
 ```
 
-**Test:** `DileGomuluKarsiliklarTest`, `EBiletVeServisTest`
+**Test:** `StrategyAcikTest`, `StateObserverStrategyTest`
+
+## 9. Visitor
+
+- **Sorun:** Bilet türüne göre değişen birden çok işlem var (e-bilet notu, ücretsiz bagaj hakkı) ve yenileri gelecek (iade yüzdesi, lounge hakkı...).
+- **Kalıp olmasaydı:** Her yeni işlem için tüm bilet sınıflarına yeni bir metot eklemek ya da bilet türünü `is` ile sorgulayan dağınık kod yazmak gerekirdi.
+- **Çözüm:** Bilet sınıfları yalnızca `kabulEt` metodunu bilir ve ziyaretçiyi **kendi türüne uygun** `ziyaretEt` ile çağırır (çift gönderim). Her işlem ayrı bir `BiletZiyaretcisi` sınıfıdır. Dekoratörler `kabulEt`'i sarmaladıkları bilete **açıkça** devreder; ziyaretçi her zaman gerçek bilet türünü görür.
+- **Bedel:** Yeni bir **bilet türü** eklenirse tüm ziyaretçilere yeni bir `ziyaretEt` eklemek gerekir; derleyici bunu zorlar.
+- **Python sürümünden fark:** Python'da bu kalıp `match-case` ile (dile gömülü) yazılmıştı; Kotlin sürümünde `Visitor`, `Element` ve `ConcreteVisitor` rolleri açık tiplerle karşılanır.
+
+```mermaid
+classDiagram
+    class Bilet {
+        <<interface>>
+        +kabulEt(ziyaretci) T
+    }
+    class TemelBilet {
+        <<sealed>>
+    }
+    class EkonomiBilet
+    class BusinessBilet
+    class PromosyonBilet
+    class BiletZiyaretcisi {
+        <<interface>>
+        +ziyaretEt(EkonomiBilet) T
+        +ziyaretEt(BusinessBilet) T
+        +ziyaretEt(PromosyonBilet) T
+    }
+    class EBiletNotuZiyaretcisi
+    class UcretsizBagajZiyaretcisi
+    Bilet <|.. TemelBilet
+    TemelBilet <|-- EkonomiBilet
+    TemelBilet <|-- BusinessBilet
+    TemelBilet <|-- PromosyonBilet
+    BiletZiyaretcisi <|.. EBiletNotuZiyaretcisi
+    BiletZiyaretcisi <|.. UcretsizBagajZiyaretcisi
+    TemelBilet ..> BiletZiyaretcisi : kabulEt cagirir
+```
+
+```kotlin
+interface BiletZiyaretcisi<T> {                         // Visitor
+    fun ziyaretEt(bilet: EkonomiBilet): T
+    fun ziyaretEt(bilet: BusinessBilet): T
+    fun ziyaretEt(bilet: PromosyonBilet): T
+}
+
+class EBiletNotuZiyaretcisi : BiletZiyaretcisi<String> {        // ConcreteVisitor
+    override fun ziyaretEt(bilet: EkonomiBilet): String = "Değişiklik ücrete tabidir"
+    override fun ziyaretEt(bilet: BusinessBilet): String = "Lounge erişimi dahil, ücretsiz değişiklik"
+    override fun ziyaretEt(bilet: PromosyonBilet): String = "Değişiklik ve iade yapılamaz"
+}
+
+override fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T = ziyaretci.ziyaretEt(this)       // ConcreteElement
+
+override fun <T> kabulEt(ziyaretci: BiletZiyaretcisi<T>): T = sarilan.kabulEt(ziyaretci)   // delege (Visitor)
+
+fun eBiletMetni(bilet: Bilet): String {
+    val not = bilet.kabulEt(EBiletNotuZiyaretcisi())
+    val bagaj = bilet.kabulEt(UcretsizBagajZiyaretcisi())
+    return "E-BİLET | ${bilet.aciklama()} | $not | Ücretsiz bagaj: $bagaj kg"
+}
+```
+
+**Test:** `VisitorAcikTest`, `EBiletVeServisTest`
 
 ## 10. Singleton
 
 - **Sorun:** PNR numaraları uygulama genelinde **benzersiz** olmalıdır.
 - **Kalıp olmasaydı:** Birden çok üretici nesnesi olsaydı her biri `PNR0001`'den başlar ve çakışan numaralar çıkardı; benzersizlik, her yerin aynı üreticiyi kullanmasına güvenmeye bağlı kalırdı.
 - **Çözüm:** `PnrUretici` tek bir örneğe sahiptir: özel kurucu dışarıdan örnek yaratmayı engeller, `ornegiAl()` tek erişim noktasıdır ve örnek **çift kontrollü kilitleme** ile (çok iş parçacıklı kullanımda da tek kalacak şekilde) ilk çağrıda yaratılır. Sayaç `AtomicInteger` ile korunur.
-- **Neden Kotlin'in `object` kısayolu değil?** `object` ve `by lazy` Singleton'ın **dile gömülü** karşılığıdır. Dile gömülü karşılıklar en fazla iki kalıp için kullanılabildiğinden (Strategy ve Visitor) Singleton **klasik biçimde elle** yazılmıştır. `companion object` yalnızca Kotlin'de `static` üyenin karşılığıdır; örneğin yaratılması ve tekliği açıkça yazılı mantıkla yönetilir.
+- **Neden Kotlin'in `object` kısayolu değil?** `object` ve `by lazy` Singleton'ın **dile gömülü** karşılığıdır. Projede roller açık sınıflarla karşılandığı için Singleton da **klasik biçimde elle** yazılmıştır. `companion object` yalnızca Kotlin'de `static` üyenin karşılığıdır; örneğin yaratılması ve tekliği açıkça yazılı mantıkla yönetilir.
 - **Bilinen bedel:** Singleton küresel durumdur; testlerde sıfırlanamaz. Bu yüzden testler belirli bir PNR değerini değil, **benzersizliği** sınar.
 
 ```mermaid
@@ -652,6 +716,137 @@ class IslemYoneticisi {
 
 **Test:** `KomutTest`, `KomutYapisiTest`, `GeriAlmaKonsolTest`
 
+## 12. Facade
+
+- **Sorun:** Arayüz katmanı (konsol, ileride Android ekranları) iki ayrı alt sistemi tanımak ve doğru sırada çağırmak zorunda kalırdı: rezervasyon alt sistemi (fabrikalar, dekoratörler, State, Observer, Command, Composite, depolar) ve yapay zekâ alt sistemi (Adapter, Decorator zinciri, doğrulama zinciri, insan onayı).
+- **Kalıp olmasaydı:** `Konsol` iki ayrı nesne alır, asistanla rezervasyon için üç ayrı çağrıyı (istek çıkar, özetle, onayla ve yap) kendisi sıralardı; Android ekranı ve ViewModel aynı kodu tekrar yazardı.
+- **Çözüm:** `UcakBiletiSistemi` iki alt sistemi tek giriş noktasında toplar; `asistanlaRezervasyon` üç çağrıyı tek çağrıya indirir. Facade **iş kuralı içermez**, yalnızca devreder; alt sistemler Facade'i bilmez.
+- **`RezervasyonServisi` neden Facade değil?** O, tek bir alt sistemin (rezervasyon) iş akışıdır. Facade iki ayrı alt sistemi birleştirir ve `Konsol` bunların hiçbirini doğrudan tanımaz (bu, yapı testiyle doğrulanır).
+
+```mermaid
+classDiagram
+    class UcakBiletiSistemi {
+        +rezervasyonYap(yolcu, seferNo, sinif) Rezervasyon
+        +ode(pnr)
+        +grupOlustur(ad, pnrler) RezervasyonGrubu
+        +asistanlaRezervasyon(yolcu, metin, onayVer) Rezervasyon
+    }
+    class RezervasyonServisi
+    class RezervasyonAsistani
+    class Konsol
+    Konsol --> UcakBiletiSistemi : tek bagimlilik
+    UcakBiletiSistemi --> RezervasyonServisi : alt sistem 1
+    UcakBiletiSistemi --> RezervasyonAsistani : alt sistem 2
+```
+
+```mermaid
+sequenceDiagram
+    actor Kullanici
+    participant Konsol
+    participant Sistem as UcakBiletiSistemi
+    participant Asistan as RezervasyonAsistani
+    participant Servis as RezervasyonServisi
+    Kullanici->>Konsol: serbest metin
+    Konsol->>Sistem: asistanlaRezervasyon
+    Sistem->>Asistan: istekCikar - adapter, decorator, zincir
+    Sistem->>Konsol: onayVer ile ozet
+    Konsol->>Kullanici: Onayliyor musunuz
+    Kullanici->>Konsol: evet
+    Sistem->>Asistan: rezervasyonYap onayli
+    Asistan->>Servis: rezervasyonYap
+```
+
+```kotlin
+class UcakBiletiSistemi(                                // Facade
+    private val rezervasyonlar: RezervasyonServisi,     // alt sistem 1
+    private val asistan: RezervasyonAsistani? = null,   // alt sistem 2 (kapalı olabilir)
+) {
+    val yapayZekaAcik: Boolean get() = asistan != null
+
+fun asistanlaRezervasyon(yolcu: String, metin: String, onayVer: (String) -> Boolean): Rezervasyon {
+    val a = asistan ?: throw AsistanKapali("Yapay zekâ asistanı şu anda kapalı")
+    val istek = a.istekCikar(metin)
+    val onay = onayVer(a.ozet(istek))
+    return a.rezervasyonYap(yolcu, istek, onay)
+}
+```
+
+**Test:** `FacadeTest`, `FacadeYapisiTest`
+
+## 13. Composite
+
+- **Sorun:** Aile veya kafile için birden çok rezervasyon birlikte ödenmeli, check-in yapılmalı veya iptal edilmeli; gruplar başka gruplar da içerebilmeli.
+- **Kalıp olmasaydı:** İstemci "tek rezervasyon mu, grup mu?" diye ayıran `if` kontrolleri ve her işlem için döngüler yazardı; iç içe gruplar için özyinelemeli kod her istemcide tekrar edilirdi.
+- **Çözüm:** `RezervasyonBileseni` ortak arayüzdür. `Rezervasyon` yaprak (Leaf), `RezervasyonGrubu` bileşiktir (Composite) ve işlemi çocuklarına yayar; istemci ikisine de aynı şekilde bakar. Grup işlemleri **"ya hep ya hiç"**tir: bir çocuk işlemi yapamazsa önceden yapılanlar Command'ın geri almasıyla geri alınır.
+- **Koruma kuralları:** Bir grup kendini veya üstünü içeremez (döngü); aynı rezervasyon bir ağaçta iki kez bulunamaz.
+- **Sınır:** Grup işlemleri `IslemYoneticisi` geçmişine yazılmaz; kendi içinde atomiktir.
+
+```mermaid
+classDiagram
+    class RezervasyonBileseni {
+        <<interface>>
+        +String ad
+        +toplamTutar() Double
+        +ode()
+        +checkIn()
+        +iptal()
+        +ozet(girinti) List
+        +yapraklar() List
+    }
+    class Rezervasyon
+    class RezervasyonGrubu {
+        +ekle(cocuk)
+        +cikar(cocuk) Boolean
+    }
+    class Komut {
+        <<interface>>
+    }
+    RezervasyonBileseni <|.. Rezervasyon : yaprak
+    RezervasyonBileseni <|.. RezervasyonGrubu : bilesik
+    RezervasyonGrubu o-- RezervasyonBileseni : cocuklar
+    RezervasyonGrubu ..> Komut : toplu islem ve geri alma
+```
+
+`--demo` çıktısından ağaç görünümü:
+
+```text
+[GRUP] Aile gezisi | 2 rezervasyon | toplam 3900.00 TL
+  PNR0003 (Ali) | Ekonomi (Yurt içi) 1800.00 TL | Opsiyonlu
+  PNR0004 (Veli) | Ekonomi + Ek Bagaj (Yurt içi) 2100.00 TL | Opsiyonlu
+```
+
+```kotlin
+interface RezervasyonBileseni {                         // Component
+    val ad: String
+    fun toplamTutar(): Double
+    fun ode()
+    fun checkIn()
+    fun iptal()
+
+    /** Ağaç görünümü: her satır bir elemandır, alt elemanlar girintilidir. */
+    fun ozet(girinti: String = ""): List<String>
+
+    /** Bu elemanın altındaki tüm tekil rezervasyonlar (yapraklar). */
+    fun yapraklar(): List<Rezervasyon>
+}
+
+private fun topluIslem(komutOlustur: (Rezervasyon) -> Komut) {
+    val yapilanlar = mutableListOf<Komut>()
+    try {
+        for (yaprak in yapraklar()) {
+            val komut = komutOlustur(yaprak)
+            komut.calistir()
+            yapilanlar.add(komut)
+        }
+    } catch (e: GecersizIslemHatasi) {
+        yapilanlar.asReversed().forEach { it.geriAl() }
+        throw GecersizIslemHatasi("Grup işlemi yapılamadı, önceki adımlar geri alındı: ${e.message}")
+    }
+}
+```
+
+**Test:** `CompositeTest`, `CompositeYapisiTest`, `GrupKonsolTest`
+
 ## Kalıplar birlikte nasıl çalışır?
 
 Bir rezervasyon oluşturup ödeme yapıldığında kalıplar şu sırayla devreye girer:
@@ -708,17 +903,18 @@ Her kalıp **gerçek bir sorunu çözmeli** ve kaldırıldığında tasarımı d
 | Abstract Factory | Hava durumuna göre arayüz teması ailesi (arka plan, ikon seti, renk paleti, metin tonu) | Hava türüne göre parçalar birbiriyle tutarsız karışmasın | `domain/tema/` |
 | Command (genişletme) | Asistanın araçları (hava sorgula, alternatif sefer bul): rezervasyon komutları zaten yazılıdır, araçlar aynı `Komut` arayüzüne eklenebilir | Araç eklemek asistanı değiştirmesin | `ai/araclar/` |
 | Template Method | Uçuş simülasyonu adımları (başlat, ilerle, olay işle) | Ortak akış sabit, uçuş türüne göre adımlar değişir | `domain/ucus/` |
-| Facade | `UcusSimulasyonu`: State, Observer ve hava servisini tek girişte toplama | Arayüz katmanı birçok alt sistemi bilmek zorunda kalmasın | `domain/ucus/` |
 | Proxy | Hava servisine önbellekli/denetimli erişim | Aynı şehir için tekrar tekrar ağ çağrısı yapılmasın | `data` (Android) |
-| Composite | Aktarmalı yolculuk (birden çok sefer tek bilet gibi fiyatlanır) | Tek sefer ve sefer grubu aynı şekilde işlensin | `domain/` |
 
 ## Tasarım kararları ve bilinen sınırlar
 
-- `Rezervasyon` üç rol üstlenir (State'te Context, Observer'da ConcreteSubject, Strategy'de Context); her rolün tipi ayrıdır (`RezervasyonDurumu`, `Konu`, `IndirimStratejisi`).
-- `INDIRIMLER` değiştirilebilir bir üst düzey haritadır (yeni indirim eklemek için); küresel durum olduğundan testlerde eklenip geri alınır.
+- `Rezervasyon` birden çok kalıpta rol alır (State'te Context, Observer'da ConcreteSubject, Strategy'de Context, Composite'te Leaf, Command'da Receiver); her rolün tipi ayrıdır (`RezervasyonDurumu`, `Konu`, `IndirimStratejisi`, `RezervasyonBileseni`, `Komut`).
+- `INDIRIMLER` strateji kayıt defteridir ve değiştirilebilir bir üst düzey haritadır (yeni indirim eklemek için); küresel durum olduğundan testlerde eklenip geri alınır.
 - Observer **eşzamanlıdır** ve gözlemci çağrı sırası garanti edilmez.
 - Veriler bellekte tutulur (kalıcılık yoktur).
 - Alan katmanı Android'e ait hiçbir şey içermez; bu sayede aynen Android modülüne taşınabilir.
 - Canlı Gemini çağrısı testlerde yoktur; HTTP katmanı yerel bir sunucuya karşı denenir.
 - Singleton küresel durumdur ve testlerde sıfırlanamaz; testler bu yüzden PNR'nin benzersizliğini sınar, belirli bir numarayı varsaymaz.
 - Geri alma yalnızca `IslemYoneticisi` üzerinden yapılan işlemleri kapsar; doğrudan `Rezervasyon` üzerinde yapılan işlemler geçmişe yazılmaz.
+- Visitor'da yeni bir **işlem** eklemek kolaydır (yeni ziyaretçi); yeni bir **bilet türü** eklemek ise her ziyaretçiyi değiştirir. Bilet türleri az ve sabit, işlemler çok olduğu için bu denge bilinçli seçilmiştir.
+- Facade iş kuralı içermez; alt sistemler doğrudan da kullanılabilir (testler ve demolar bunu yapar).
+- Grup işlemleri kendi içinde atomiktir ama `IslemYoneticisi` geçmişine yazılmaz; `sonIslemiGeriAl` grup işlemini geri almaz.

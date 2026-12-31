@@ -5,6 +5,7 @@ import ucak.repository.RezervasyonDeposu
 import ucak.repository.SeferDeposu
 import ucak.presentation.Konsol
 import ucak.services.RezervasyonServisi
+import ucak.services.UcakBiletiSistemi
 import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.Test
@@ -23,7 +24,7 @@ private fun servisKur(haberler: MutableList<String> = mutableListOf()) = Rezerva
 private fun menu(servis: RezervasyonServisi, girdiler: List<String>): String {
     val kuyruk = ArrayDeque(girdiler)
     val cikti = StringBuilder()
-    Konsol(servis, null, girdi = { kuyruk.removeFirstOrNull() }, cikti = { cikti.appendLine(it) }).calistir()
+    Konsol(UcakBiletiSistemi(servis, null), girdi = { kuyruk.removeFirstOrNull() }, cikti = { cikti.appendLine(it) }).calistir()
     return cikti.toString()
 }
 
