@@ -8,6 +8,11 @@ Bilet sınıfı, ekstralar ve indirimlerle fiyatlanan, rezervasyonun yaşam dön
 > * **Singleton (`PnrUretici`):** Klasik GoF biçiminde (`private constructor`, `ornegiAl()`, çift kontrollü kilitleme) merkezi ve iş parçacığı güvenli PNR üretimi eklendi.
 > * **Command (`Komut`, `IslemYoneticisi`, `OdemeKomutu`, `CheckInKomutu`, `IptalKomutu`):** Ödeme, check-in ve iptal işlemleri komut nesnesine dönüştürülerek işlem geçmişi ve geri alma desteği eklendi.
 > * **Test Durumu:** Kotlin sürümünde toplam **101/101 birim test** başarıyla geçmektedir (`kotlin/README.md`).
+> **✅ 2. Genişletme Tamamlandı:**
+- **Facade (`UcakBiletiSistemi`):** Rezervasyon alt sistemi (`RezervasyonServisi`) ve yapay zekâ asistanı tek bir cephe sınıfında birleştirildi. Sunum katmanı (`Konsol`) artık iki ayrı bağımlılık yerine yalnızca `UcakBiletiSistemi`'ni tanır ve doğal dil ile rezervasyon akışı (`asistanlaRezervasyon`) tek çağrıya indirgendi.
+- **Composite (`RezervasyonBileseni`, `Rezervasyon`, `RezervasyonGrubu`):** Aile/ekip rezervasyonlarını tekil bir bilet gibi yönetebilmek için ağaç yapısı ve ortak arayüz eklendi (`toplamTutar()`, `ode()`, `checkIn()`, `iptal()`, `ozet()`, `yapraklar()`). Konsol menüsüne grup oluşturma (10), grup işlemi (11) ve grup listeleme (12) seçenekleri eklendi.
+- **Command :** Grup işlemlerinde elemanlardan biri başarısız olursa önceki işlemlerin tutarlı kalması için 1. genişletmedeki **Command** geri alma (`geriAl()`) mekanizması devreye alınarak rollback güvenliği sağlandı.
+- **Test Durumu:** Kotlin sürümünde toplam **135/135** birim test başarıyla geçmektedir (`kotlin/README.md`).
 
 ---
 ## Problem
