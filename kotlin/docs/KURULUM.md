@@ -108,5 +108,3 @@ git add kotlin .github
 git commit -m "Kotlin sürümü: alan katmanı, yapay zekâ asistanı, testler ve dokümanlar"
 git push
 ```
-
-Commit'leri **gerçek ilerlemeye göre** atın (örneğin hava durumu adaptörü, yeni bir kalıp, Android ekranı ayrı çalışmalar olarak ayrı commit'lerdir). Depoda **Actions** sekmesinden otomatik testin sonucunu görebilirsiniz.
