@@ -96,15 +96,3 @@ Gerçek model (Google Gemini) için `GEMINI_API_KEY` ortam değişkenini tanıml
 | `Sefer bulunamadı` | Geçerli seferler `TK101`, `TK102`, `TK202` |
 | `./gradlew run` menüsünde klavye çalışmıyor | `./gradlew run --console=plain` deneyin veya `Main.kt`'yi doğrudan çalıştırın |
 
-## 9. Projeyi GitHub deposuna ekleme
-
-`kotlin` klasörü, mevcut depoda Python projesinin yanına eklenir:
-
-```bash
-git clone https://github.com/N-sima77/Ucak_Bilet_Rezervasyon.git
-cd Ucak_Bilet_Rezervasyon
-# paketten çıkan "kotlin" ve ".github" klasörlerini bu klasörün içine kopyalayın
-git add kotlin .github
-git commit -m "Kotlin sürümü: alan katmanı, yapay zekâ asistanı, testler ve dokümanlar"
-git push
-```
